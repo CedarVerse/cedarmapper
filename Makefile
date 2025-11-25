@@ -57,6 +57,8 @@ Targets:
     # Testing
     test            Run test suite with coverage
     quick           Run tests without coverage (faster)
+    test-file       Run specific test file (FILE=path)
+    test-case       Run specific test case (K=pattern)
     coverage-open   Open coverage HTML report
 
     # Build & Dist
@@ -69,7 +71,7 @@ Targets:
 endef
 export HELP_MESSAGE
 
-.PHONY: help install dev format check-format lint test quick coverage-open build wheel sdist docs clean distclean ci
+.PHONY: help install dev format check-format lint test quick test-file test-case coverage-open build wheel sdist docs clean distclean ci
 
 .DEFAULT_GOAL := help
 
@@ -77,11 +79,9 @@ help:
 	@echo "$$HELP_MESSAGE"
 
 # ---------- Installation ----------
-install:
+install dev:
 	@echo "Installing (editable mode)..."
 	$(PIP) install -e ".[dev]"
-
-dev: install
 
 # ---------- Formatting & Static Checks ----------
 format: ## Format code (Write)
@@ -108,6 +108,16 @@ test: ## Run tests with coverage
 quick: ## Run tests (no coverage)
 	@echo "Running quick tests..."
 	$(RUNNER) $(PYTEST) $(PYTEST_ARGS) $(ARGS)
+
+test-file: ## Run specific test file (FILE=path)
+	@if [ -z "$(FILE)" ]; then echo "Error: FILE argument required. Usage: make test-file FILE=path/to/test.py"; exit 1; fi
+	@echo "Running test file: $(FILE)..."
+	$(RUNNER) $(PYTEST) $(PYTEST_ARGS) $(FILE) $(ARGS)
+
+test-case: ## Run specific test case (K=pattern)
+	@if [ -z "$(K)" ]; then echo "Error: K argument required. Usage: make test-case K=pattern"; exit 1; fi
+	@echo "Running tests matching: $(K)..."
+	$(RUNNER) $(PYTEST) $(PYTEST_ARGS) -k "$(K)" $(ARGS)
 
 coverage-open:
 	@$(PY) -c "import webbrowser, os; f = os.path.join(os.getcwd(), '$(COV_HTML)', 'index.html'); print('Opening:', f); webbrowser.open('file://' + f) if os.path.exists(f) else print('Run make test first.')"
