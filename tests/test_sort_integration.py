@@ -1,4 +1,6 @@
+import os
 import tempfile
+import time
 from pathlib import Path
 
 from cedarmapper.cli.main import run_cli
@@ -54,8 +56,16 @@ def test_tree_sibling_sort_by_name_reverse():
         sd = root / "sd"
         sd.mkdir()
         # create two sibling files, alpha then beta (beta newer)
-        (sd / "alpha.txt").write_text("x")
-        (sd / "beta.txt").write_text("y")
+        f_alpha = sd / "alpha.txt"
+        f_beta = sd / "beta.txt"
+        f_alpha.write_text("x")
+        f_beta.write_text("y")
+
+        # Ensure beta is strictly newer than alpha for mtime sort tests
+        # (CI filesystems might have coarse mtime resolution or be too fast)
+        now = time.time()
+        os.utime(f_alpha, (now - 10, now - 10))
+        os.utime(f_beta, (now, now))
 
         # default tree (no sort) should list more-recent files first (beta before alpha)
         code, out_default = run_cli([str(root), "--max-depth", "2", "--tree"])
