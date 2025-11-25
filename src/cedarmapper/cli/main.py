@@ -30,6 +30,7 @@ def run_cli(argv: Optional[list[str]] = None) -> Tuple[int, str]:
     skip_word_count = False
     date_mode = "seconds"  # seconds | day | none
     numbered_indent = False
+    sort_spec = None
 
     it = iter(argv)
     for token in it:
@@ -53,6 +54,11 @@ def run_cli(argv: Optional[list[str]] = None) -> Tuple[int, str]:
                 return 2, "Error: --date expects a value"
         elif token == "--numbered-indent":
             numbered_indent = True
+        elif token == "--sort":
+            try:
+                sort_spec = next(it)
+            except StopIteration:
+                return 2, "Error: --sort expects a value"
         elif token.startswith("-"):
             # unknown flag
             return 2, f"Error: unknown option {token}"
@@ -74,9 +80,10 @@ def run_cli(argv: Optional[list[str]] = None) -> Tuple[int, str]:
             max_depth=max_depth,
             date_mode=date_mode,
             numbered_indent=numbered_indent,
+            sort_spec=sort_spec,
         )
     else:
-        out = render_flat(dirinfo, max_depth=max_depth, date_mode=date_mode)
+        out = render_flat(dirinfo, max_depth=max_depth, date_mode=date_mode, sort_spec=sort_spec)
 
     return 0, out
 
@@ -112,6 +119,13 @@ def run_cli(argv: Optional[list[str]] = None) -> Tuple[int, str]:
     default=False,
     help="Show depth as a number prefix instead of drawing indentation characters (tree only).",
 )
+@click.option(
+    "--sort",
+    "sort_spec",
+    type=str,
+    default=None,
+    help="Sort specification: a series of keys optionally prefixed with '-' for reverse. Keys: w=word count, s=size, d=date, i=depth, n=name, p=path. Examples: 'w', '-s', 'wi', 'i-sd'.",
+)
 def cli(
     path: str,
     max_depth: int,
@@ -120,6 +134,7 @@ def cli(
     skip_word_count: bool,
     date_mode: str,
     numbered_indent: bool,
+    sort_spec: str | None,
 ) -> None:
     """CLI entrypoint for cedarmapper."""
     argv = [path]
@@ -135,6 +150,8 @@ def cli(
         argv.extend(["--date", date_mode])
     if numbered_indent:
         argv.append("--numbered-indent")
+    if sort_spec:
+        argv.extend(["--sort", sort_spec])
 
     code, out = run_cli(argv)
 

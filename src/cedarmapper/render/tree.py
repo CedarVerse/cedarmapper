@@ -1,4 +1,4 @@
-"""Tree-like output renderer with pretty branch characters and date formatting options."""
+"""Tree-like output renderer with pretty branch characters, date formatting, and per-sibling sorting."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ from datetime import datetime
 from typing import List, Union
 
 from cedarmapper.core.model import DirInfo, FileInfo
+from cedarmapper.render.sort import parse_sort_spec, make_comparator
+from functools import cmp_to_key
 
 
 def _fmt_count(c: int | None) -> str:
@@ -32,12 +34,14 @@ def render_tree(
     *,
     date_mode: str = "seconds",
     numbered_indent: bool = False,
+    sort_spec: str | None = None,
 ) -> str:
     """
     Render tree structure with word count, bytes, mtime (per date_mode), and path.
 
     - date_mode: 'seconds' | 'day' | 'none'
     - numbered_indent: if True, prefix each entry with the node depth number instead of indent chars.
+    - sort_spec: sort string passed to parse_sort_spec
     """
     lines: List[str] = []
 
@@ -46,10 +50,18 @@ def render_tree(
     BRANCH = "├── "
     LAST = "└── "
 
+    # prepare comparator if provided
+    comparator = None
+    if sort_spec:
+        specs = parse_sort_spec(sort_spec)
+        if specs:
+            comparator = make_comparator(specs)
+
     def _render_node(
         node: Union[DirInfo, FileInfo],
         depth: int,
         is_last_stack: List[bool],  # stack indicating whether current ancestor is last
+        parent_display_path: str,
     ) -> None:
         # Build prefix either with numbered indent or with branch characters
         if numbered_indent:
@@ -58,45 +70,88 @@ def render_tree(
             # build tree-like prefix
             prefix_parts: List[str] = []
             for i, is_last in enumerate(is_last_stack[:-1]):
-                # for each ancestor except the immediate parent, draw vertical or spaces
                 prefix_parts.append("   " if is_last else f"{VERTICAL}  ")
-            # now add branch for current level if not root
             if len(is_last_stack) > 0:
                 prefix_parts.append(LAST if is_last_stack[-1] else BRANCH)
             prefix = "".join(prefix_parts)
 
         if isinstance(node, FileInfo):
             date_str = _fmt_mtime(node.mtime, date_mode)
+            display_name = node.path.name
             if date_mode == "none":
                 lines.append(
-                    f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {prefix}{node.path.name}"
+                    f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {prefix}{display_name}"
                 )
             else:
                 lines.append(
-                    f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{node.path.name}"
+                    f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{display_name}"
                 )
         else:
             # DirInfo
             date_str = _fmt_mtime(node.mtime, date_mode)
+            display_name = f"{node.path.name}/"
             if date_mode == "none":
                 lines.append(
-                    f"{str(node.word_count):>7} {node.size_bytes:>12} {prefix}{node.path.name}/"
+                    f"{str(node.word_count):>7} {node.size_bytes:>12} {prefix}{display_name}"
                 )
             else:
                 lines.append(
-                    f"{str(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{node.path.name}/"
+                    f"{str(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{display_name}"
                 )
 
             # If we are allowed to show children (display depth), iterate
             if depth < max_depth:
-                # ensure deterministic ordering
                 children = list(node.children)
-                # keep existing behavior: children already sorted by walker; otherwise sort by name
-                children.sort(key=lambda c: c.path.name)
-                for idx, child in enumerate(children):
-                    is_last = idx == (len(children) - 1)
-                    _render_node(child, depth + 1, is_last_stack + [is_last])
+                # For sorting we need "display records" containing depth and path info.
+                if comparator is not None:
+                    # build records for comparator: we create lightweight objects with needed attrs
+                    class _Row:
+                        __slots__ = (
+                            "is_dir",
+                            "name",
+                            "path",
+                            "size_bytes",
+                            "word_count",
+                            "mtime",
+                            "depth",
+                            "obj",
+                        )
 
-    # root: special — show root with no branch prefix. For children, is_last_stack is empty
-    _render_node(root, 0, [])
+                        def __init__(self, obj, depth_value, parent_path):
+                            self.obj = obj
+                            self.is_dir = isinstance(obj, DirInfo)
+                            self.name = obj.path.name
+                            self.path = (
+                                f"{parent_path}{self.name}/"
+                                if self.is_dir
+                                else f"{parent_path}{self.name}"
+                            )
+                            self.size_bytes = obj.size_bytes
+                            self.word_count = obj.word_count if hasattr(obj, "word_count") else None
+                            self.mtime = obj.mtime
+                            self.depth = depth_value
+
+                    rows = [
+                        _Row(child, depth + 1, parent_display_path + node.path.name + "/")
+                        for child in children
+                    ]
+                    rows.sort(key=cmp_to_key(comparator))
+                    # extract ordered children
+                    ordered_children = [r.obj for r in rows]
+                else:
+                    # default deterministic ordering
+                    ordered_children = sorted(children, key=lambda c: c.path.name)
+
+                for idx, child in enumerate(ordered_children):
+                    is_last = idx == (len(ordered_children) - 1)
+                    # pass updated parent_display_path for grandchildren
+                    _render_node(
+                        child,
+                        depth + 1,
+                        is_last_stack + [is_last],
+                        parent_display_path + node.path.name + "/",
+                    )
+
+    # root: start with empty parent_display_path
+    _render_node(root, 0, [], "")
     return "\n".join(lines)

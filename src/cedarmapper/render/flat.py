@@ -1,4 +1,4 @@
-"""Flat/list output renderer: one item per line, no indentation, with date formatting options."""
+"""Flat/list output renderer: one item per line, no indentation, with date formatting and sorting."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ from datetime import datetime
 from typing import List, Union
 
 from cedarmapper.core.model import DirInfo, FileInfo
+from cedarmapper.render.sort import parse_sort_spec, make_comparator
+from functools import cmp_to_key
 
 
 def _fmt_count(c: int | None) -> str:
@@ -20,44 +22,99 @@ def _fmt_mtime(dt: datetime, mode: str) -> str:
     return dt.replace(microsecond=0).isoformat()
 
 
-def render_flat(root: DirInfo, max_depth: int = 0, *, date_mode: str = "seconds") -> str:
+class _DisplayRow:
+    """Container for a displayable row; used for sorting."""
+
+    __slots__ = ("is_dir", "name", "path", "size_bytes", "word_count", "mtime", "depth", "obj")
+
+    def __init__(
+        self,
+        *,
+        is_dir: bool,
+        name: str,
+        path: str,
+        size_bytes: int,
+        word_count,
+        mtime: datetime,
+        depth: int,
+        obj,
+    ):
+        self.is_dir = is_dir
+        self.name = name
+        self.path = path
+        self.size_bytes = size_bytes
+        self.word_count = word_count
+        self.mtime = mtime
+        self.depth = depth
+        self.obj = obj  # original object (FileInfo or DirInfo)
+
+
+def render_flat(
+    root: DirInfo, max_depth: int = 0, *, date_mode: str = "seconds", sort_spec: str | None = None
+) -> str:
     """
     Render all nodes (dirs and files) that are at display depth <= max_depth.
     Flat output prints the path (relative to root) without indentation.
 
     - date_mode: 'seconds' | 'day' | 'none'
+    - sort_spec: string describing sorting like 'wi-sd'
     """
-    lines: List[str] = []
+    rows: List[_DisplayRow] = []
 
     def _render_node(node: Union[DirInfo, FileInfo], depth: int, parent_path: str) -> None:
-        # Only render nodes whose depth is <= max_depth
-        date_str = _fmt_mtime(node.mtime, date_mode)
+        display_path = (
+            f"{parent_path}{node.path.name}"
+            if isinstance(node, FileInfo)
+            else f"{parent_path}{node.path.name}/"
+        )
+        mtime = node.mtime
         if isinstance(node, FileInfo):
-            if depth <= max_depth:
-                if date_mode == "none":
-                    lines.append(
-                        f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {parent_path}{node.path.name}"
-                    )
-                else:
-                    lines.append(
-                        f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {parent_path}{node.path.name}"
-                    )
+            rows.append(
+                _DisplayRow(
+                    is_dir=False,
+                    name=node.path.name,
+                    path=display_path,
+                    size_bytes=node.size_bytes,
+                    word_count=node.word_count,
+                    mtime=mtime,
+                    depth=depth,
+                    obj=node,
+                )
+            )
         else:
-            # DirInfo
-            if depth <= max_depth:
-                if date_mode == "none":
-                    lines.append(
-                        f"{str(node.word_count):>7} {node.size_bytes:>12} {parent_path}{node.path.name}/"
-                    )
-                else:
-                    lines.append(
-                        f"{str(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {parent_path}{node.path.name}/"
-                    )
-            # recurse into children regardless (we always descend for aggregation),
-            # but only render those with depth <= max_depth
+            rows.append(
+                _DisplayRow(
+                    is_dir=True,
+                    name=node.path.name,
+                    path=display_path,
+                    size_bytes=node.size_bytes,
+                    word_count=node.word_count,
+                    mtime=mtime,
+                    depth=depth,
+                    obj=node,
+                )
+            )
             for child in node.children:
-                child_parent = f"{parent_path}{node.path.name}/"
-                _render_node(child, depth + 1, child_parent)
+                _render_node(child, depth + 1, display_path)
 
     _render_node(root, 0, "")
+
+    # Sorting
+    if sort_spec:
+        specs = parse_sort_spec(sort_spec)
+        if specs:
+            comp = make_comparator(specs)
+            rows.sort(key=cmp_to_key(comp))
+
+    # Build lines
+    lines: List[str] = []
+    for r in rows:
+        date_str = _fmt_mtime(r.mtime, date_mode)
+        if date_mode == "none":
+            lines.append(f"{_fmt_count(r.word_count):>7} {r.size_bytes:>12} {r.path}")
+        else:
+            lines.append(
+                f"{_fmt_count(r.word_count):>7} {r.size_bytes:>12} {date_str:>19} {r.path}"
+            )
+
     return "\n".join(lines)
