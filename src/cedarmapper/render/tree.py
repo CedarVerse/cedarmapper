@@ -51,7 +51,7 @@ def render_tree(
 
     # prepare comparator: default to '-d' (mtime desc) if user didn't supply a sort
     comparator = None
-    effective_sort = sort_spec if sort_spec is not None else "-d"
+    effective_sort = sort_spec if sort_spec else "-d"
     specs = parse_sort_spec(effective_sort)
     if specs:
         comparator = make_comparator(specs)
