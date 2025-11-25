@@ -52,22 +52,23 @@ def test_tree_sibling_sort_by_name_reverse():
         root = Path(tmpdir)
         sd = root / "sd"
         sd.mkdir()
-        # create two sibling files, default alphabetical order is alpha, beta
+        # create two sibling files, alpha then beta (beta newer)
         (sd / "alpha.txt").write_text("x")
         (sd / "beta.txt").write_text("y")
 
-        # default tree (no sort) should list alpha before beta (walker sorts names by default)
+        # default tree (no sort) should list more-recent files first (beta before alpha)
         code, out_default = run_cli([str(root), "--max-depth", "2", "--tree"])
         assert code == 0
         names_default = _extract_basename_order(out_default)
 
-        # explicit reverse name sort should invert that sibling order
+        # explicit reverse name sort should invert the alphabetical sibling order
         code, out_rev = run_cli([str(root), "--max-depth", "2", "--tree", "--sort", "-n"])
         assert code == 0
         names_rev = _extract_basename_order(out_rev)
 
-        # find positions of alpha and beta in the outputs
+        # With new default sort (mtime desc), beta (newer) should appear before alpha
         if "alpha.txt" in names_default and "beta.txt" in names_default:
-            assert names_default.index("alpha.txt") < names_default.index("beta.txt")
+            assert names_default.index("beta.txt") < names_default.index("alpha.txt")
+        # reverse name sort should put 'beta' before 'alpha' in reverse alphabetical too
         if "alpha.txt" in names_rev and "beta.txt" in names_rev:
             assert names_rev.index("beta.txt") < names_rev.index("alpha.txt")

@@ -100,11 +100,12 @@ def render_flat(
     _render_node(root, 0, "")
 
     # Sorting
-    if sort_spec:
-        specs = parse_sort_spec(sort_spec)
-        if specs:
-            comp = make_comparator(specs)
-            rows.sort(key=cmp_to_key(comp))
+    # If user did not specify a sort, default to most-recent-first by mtime (-d)
+    effective_sort = sort_spec if sort_spec is not None else "-d"
+    specs = parse_sort_spec(effective_sort)
+    if specs:
+        comp = make_comparator(specs)
+        rows.sort(key=cmp_to_key(comp))
 
     # Build lines
     lines: List[str] = []

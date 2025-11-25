@@ -50,12 +50,12 @@ def render_tree(
     BRANCH = "├── "
     LAST = "└── "
 
-    # prepare comparator if provided
+    # prepare comparator: default to '-d' (mtime desc) if user didn't supply a sort
     comparator = None
-    if sort_spec:
-        specs = parse_sort_spec(sort_spec)
-        if specs:
-            comparator = make_comparator(specs)
+    effective_sort = sort_spec if sort_spec is not None else "-d"
+    specs = parse_sort_spec(effective_sort)
+    if specs:
+        comparator = make_comparator(specs)
 
     def _render_node(
         node: Union[DirInfo, FileInfo],
