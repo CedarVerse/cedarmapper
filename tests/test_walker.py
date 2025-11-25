@@ -1,4 +1,5 @@
 """Tests for directory traversal module."""
+
 import tempfile
 from pathlib import Path
 

@@ -1,4 +1,5 @@
 """Tests for file analysis module."""
+
 import tempfile
 from pathlib import Path
 

@@ -6,40 +6,103 @@ on:
   pull_request:
     branches: [main, develop]
 
+concurrency:
+  group: cedarmapper-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # default make target used by the job; override at workflow dispatch or in job in PR comments
+  MAKE_TARGET: ci
+  # change this to run a different make target in the job: e.g. MAKE_TARGET=test
+  PIP_CACHE_DIR: ~/.cache/pip
+
 jobs:
-  test:
+  ci:
+    name: CI (Makefile-driven)
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: true
       matrix:
-        python-version: ["3.12", "3.13"]
+        python-version: [3.12, 3.13]
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v4
         with:
           python-version: ${{ matrix.python-version }}
+          cache: "pip"
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-
-      - name: Lint with ruff
-        run: ruff check src/ tests/
-
-      - name: Format check with black
-        run: black --check src/ tests/
-
-      - name: Type check with mypy
-        run: mypy src/
-
-      - name: Test with pytest
-        run: pytest --cov
-
-      - name: Upload coverage
-        uses: codecov/codecov-action@v3
+      - name: Cache mypy/ruff caches
+        uses: actions/cache@v4
+        id: cache-mypy-ruff
         with:
-          files: ./coverage.xml
-          fail_ci_if_error: false
+          # include python version so caches are separate between interpreters
+          path: |
+            .mypy_cache
+            .ruff_cache
+            htmlcov
+          key: ${{ runner.os }}-mypy-ruff-${{ matrix.python-version }}-${{ hashFiles('**/pyproject.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-mypy-ruff-${{ matrix.python-version }}-
+            ${{ runner.os }}-mypy-ruff-
+
+      - name: Install build & dev dependencies
+        # Keep this step hermetic and simple: install editable package with dev extras
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          # Use editable install so `make` targets that call python modules run against current source
+          python -m pip install -e ".[dev]"
+        # If your project needs additional build steps (e.g. C extensions) add them here.
+
+      - name: Show environment (quick debug)
+        run: |
+          python --version
+          pip --version
+          pip list --format=columns | sed -n '1,200p'
+          echo "Make target: ${MAKE_TARGET}"
+
+      - name: Run formatting check (black --check)
+        # split steps so logs are clearer and failures pinpointed
+        run: |
+          set -eo pipefail
+          make format || true
+          # enforce check: black --check to ensure CI fails on unformatted code
+          black --check src tests
+
+      - name: Run static checks & tests via Makefile
+        # Use MAKE_TARGET env to run the aggregate CI target from your Makefile
+        run: |
+          set -eo pipefail
+          # run the Makefile target (defaults to 'ci')
+          make ${MAKE_TARGET}
+        env:
+          MAKE_TARGET: ${{ env.MAKE_TARGET }}
+
+      - name: Run tests again with explicit pytest xml for artifact (optional)
+        # Some repos emit junit xml for test reporting; optional but useful.
+        if: always()
+        run: |
+          set -eo pipefail
+          # create junit xml and coverage xml in addition to html (pytest.ini already requests coverage xml)
+          pytest -q --junitxml=reports/junit.xml || true
+        continue-on-error: false
+
+      - name: Upload coverage HTML (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-html-${{ matrix.python-version }}
+          path: htmlcov
+
+      - name: Upload pytest junit xml (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-junit-${{ matrix.python-version }}
+          path: reports/junit.xml

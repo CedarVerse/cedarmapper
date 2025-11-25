@@ -1,4 +1,5 @@
 """File analysis: binary detection, word counting, and metadata."""
+
 from __future__ import annotations
 
 import os
@@ -42,9 +43,7 @@ def count_words_with_wc(path: Path) -> Optional[int]:
         return None
     try:
         # Use wc -w filename
-        res = subprocess.run(
-            ["wc", "-w", str(path)], capture_output=True, text=True, check=False
-        )
+        res = subprocess.run(["wc", "-w", str(path)], capture_output=True, text=True, check=False)
         if res.returncode != 0:
             return None
         # output like: "<words> <filename>"

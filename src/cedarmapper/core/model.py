@@ -1,4 +1,5 @@
 """Data models for file and directory information."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
