@@ -61,6 +61,10 @@ def render_flat(
     rows: list[_DisplayRow] = []
 
     def _render_node(node: DirInfo | FileInfo, depth: int, parent_path: str) -> None:
+        # Only include this node if it's within max_depth
+        if depth > max_depth:
+            return
+
         display_path = (
             f"{parent_path}{node.path.name}"
             if isinstance(node, FileInfo)

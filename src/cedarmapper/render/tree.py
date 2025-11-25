@@ -62,6 +62,10 @@ def render_tree(
         is_last_stack: list[bool],  # stack indicating whether current ancestor is last
         parent_display_path: str,
     ) -> None:
+        # Only include this node if it's within max_depth
+        if depth > max_depth:
+            return
+
         # Build prefix either with numbered indent or with branch characters
         if numbered_indent:
             prefix = f"{depth:>3} "
