@@ -19,19 +19,17 @@ def run_cli(argv: Optional[list[str]] = None) -> Tuple[int, str]:
 
     Returns (exit_code, output_str).
     """
-    # We'll parse with Click programmatically below by invoking click's parser,
-    # but for simplicity here we implement a tiny arg-parse compatible mapping:
-    # Accept argv like: [path, --max-depth, "N", --tree, --follow-symlinks, --skip-word-count]
-    # If argv is None, assume current dir and defaults.
     if argv is None:
         argv = []
 
-    # naive parsing (keeps dependency on click for the real CLI; this keeps run_cli small & test-friendly)
+    # defaults
     path = "."
     max_depth = 0
     tree = False
     follow_symlinks = False
     skip_word_count = False
+    date_mode = "seconds"  # seconds | day | none
+    numbered_indent = False
 
     it = iter(argv)
     for token in it:
@@ -46,6 +44,15 @@ def run_cli(argv: Optional[list[str]] = None) -> Tuple[int, str]:
             follow_symlinks = True
         elif token == "--skip-word-count":
             skip_word_count = True
+        elif token == "--date":
+            try:
+                date_mode = next(it)
+                if date_mode not in ("seconds", "day", "none"):
+                    return 2, "Error: --date must be one of seconds|day|none"
+            except StopIteration:
+                return 2, "Error: --date expects a value"
+        elif token == "--numbered-indent":
+            numbered_indent = True
         elif token.startswith("-"):
             # unknown flag
             return 2, f"Error: unknown option {token}"
@@ -62,9 +69,14 @@ def run_cli(argv: Optional[list[str]] = None) -> Tuple[int, str]:
     )
 
     if tree:
-        out = render_tree(dirinfo, max_depth=max_depth)
+        out = render_tree(
+            dirinfo,
+            max_depth=max_depth,
+            date_mode=date_mode,
+            numbered_indent=numbered_indent,
+        )
     else:
-        out = render_flat(dirinfo, max_depth=max_depth)
+        out = render_flat(dirinfo, max_depth=max_depth, date_mode=date_mode)
 
     return 0, out
 
@@ -87,11 +99,29 @@ def run_cli(argv: Optional[list[str]] = None) -> Tuple[int, str]:
 @click.option(
     "--skip-word-count", is_flag=True, default=False, help="Skip word counting for speed."
 )
+@click.option(
+    "--date",
+    "date_mode",
+    type=click.Choice(["seconds", "day", "none"], case_sensitive=True),
+    default="seconds",
+    help="Date display: 'seconds' (YYYY-MM-DDTHH:MM:SS), 'day' (YYYY-MM-DD), or 'none' (omit).",
+)
+@click.option(
+    "--numbered-indent",
+    is_flag=True,
+    default=False,
+    help="Show depth as a number prefix instead of drawing indentation characters (tree only).",
+)
 def cli(
-    path: str, max_depth: int, tree: bool, follow_symlinks: bool, skip_word_count: bool
+    path: str,
+    max_depth: int,
+    tree: bool,
+    follow_symlinks: bool,
+    skip_word_count: bool,
+    date_mode: str,
+    numbered_indent: bool,
 ) -> None:
     """CLI entrypoint for cedarmapper."""
-    # Build argv for the programmatic runner (single source of logic)
     argv = [path]
     if max_depth:
         argv.extend(["--max-depth", str(max_depth)])
@@ -101,21 +131,21 @@ def cli(
         argv.append("--follow-symlinks")
     if skip_word_count:
         argv.append("--skip-word-count")
+    if date_mode and date_mode != "seconds":
+        argv.extend(["--date", date_mode])
+    if numbered_indent:
+        argv.append("--numbered-indent")
 
     code, out = run_cli(argv)
 
-    # Explicit write + flush to avoid Click buffering/SystemExit truncation
     if out:
-        # Ensure a trailing newline so the terminal prompt doesn't cling to the last line
         if not out.endswith("\n"):
             out_to_write = out + "\n"
         else:
             out_to_write = out
-        # Write directly to sys.stdout and flush immediately
         sys.stdout.write(out_to_write)
         sys.stdout.flush()
 
-    # Use sys.exit to terminate with the desired code
     sys.exit(code)
 
 
