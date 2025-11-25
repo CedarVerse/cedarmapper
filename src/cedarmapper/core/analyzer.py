@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
 from datetime import datetime
 from pathlib import Path
 from shutil import which
-from typing import Optional
 
 from .model import FileInfo
 
@@ -16,7 +14,7 @@ def _tool_exists(name: str) -> bool:
     return which(name) is not None
 
 
-def is_binary_by_file_tool(path: Path) -> Optional[bool]:
+def is_binary_by_file_tool(path: Path) -> bool | None:
     """Return True if binary, False if text; None if tool missing or error."""
     if not _tool_exists("file"):
         return None
@@ -37,7 +35,7 @@ def is_binary_by_file_tool(path: Path) -> Optional[bool]:
         return None
 
 
-def count_words_with_wc(path: Path) -> Optional[int]:
+def count_words_with_wc(path: Path) -> int | None:
     """Return word count (int) or None if wc missing or error."""
     if not _tool_exists("wc"):
         return None

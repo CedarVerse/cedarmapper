@@ -18,9 +18,8 @@ Sort spec grammar (informal):
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from functools import cmp_to_key
-from typing import Callable, Iterable, List, Tuple, Union
 from datetime import datetime
 
 
@@ -31,9 +30,9 @@ class SortSpec:
     reverse: bool = False
 
 
-def parse_sort_spec(spec: str) -> List[SortSpec]:
+def parse_sort_spec(spec: str) -> list[SortSpec]:
     """Parse a spec string like 'wi-sd' into [SortSpec(...), ...]."""
-    specs: List[SortSpec] = []
+    specs: list[SortSpec] = []
     if not spec:
         return specs
     negate = False
@@ -48,7 +47,7 @@ def parse_sort_spec(spec: str) -> List[SortSpec]:
     return specs
 
 
-def _safe_num(v: Union[int, None]) -> float:
+def _safe_num(v: int | None) -> float:
     """Normalize numeric values; treat None as -inf so that present numbers sort after absent ones."""
     if v is None:
         return float("-inf")
@@ -75,6 +74,9 @@ def make_comparator(specs: Iterable[SortSpec]) -> Callable[[object, object], int
         for s in specs:
             key = s.key
             rev = -1 if s.reverse else 1
+
+            va: float | str
+            vb: float | str
 
             if key == "w":
                 va = _safe_num(a.word_count)
@@ -105,9 +107,9 @@ def make_comparator(specs: Iterable[SortSpec]) -> Callable[[object, object], int
                     return 1 * rev
             else:
                 # string comparison
-                if va < vb:
+                if va < vb:  # type: ignore[operator]
                     return -1 * rev
-                if va > vb:
+                if va > vb:  # type: ignore[operator]
                     return 1 * rev
             # else equal -> continue to next spec
         return 0

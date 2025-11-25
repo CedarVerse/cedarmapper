@@ -4,16 +4,15 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Optional, Tuple
 
 import click
 
 from cedarmapper.core.walker import walk_directory
-from cedarmapper.render.tree import render_tree
 from cedarmapper.render.flat import render_flat
+from cedarmapper.render.tree import render_tree
 
 
-def run_cli(argv: Optional[list[str]] = None) -> Tuple[int, str]:
+def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
     """
     Programmatic entrypoint used by tests.
 
@@ -167,7 +166,7 @@ def cli(
 
 
 # Keep a small compatibility alias for direct calls (tests should use run_cli)
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     code, _ = run_cli(argv)
     return code
 

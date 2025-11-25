@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from typing import Set, Union
 
 from .analyzer import get_file_info
 from .model import DirInfo, FileInfo
@@ -15,13 +14,13 @@ def walk_directory(
 ) -> DirInfo:
     """Traverse directory tree, always fully descend for aggregation."""
     root = root.resolve()
-    seen_inodes: Set[tuple[int, int]] = set()  # (st_dev, st_ino)
+    seen_inodes: set[tuple[int, int]] = set()  # (st_dev, st_ino)
 
     def _walk(p: Path) -> DirInfo:
         total_bytes = 0
         total_words = 0
         most_recent = datetime.fromtimestamp(0)
-        children = []
+        children: list[DirInfo | FileInfo] = []
 
         try:
             for entry in sorted(p.iterdir(), key=lambda x: x.name):

@@ -3,8 +3,6 @@
 import tempfile
 from pathlib import Path
 
-import pytest
-
 from cedarmapper.core.walker import walk_directory
 
 

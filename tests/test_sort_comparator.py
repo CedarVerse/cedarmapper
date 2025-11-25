@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
-from cedarmapper.render.sort import parse_sort_spec, make_comparator
 from functools import cmp_to_key
+
+from cedarmapper.render.sort import make_comparator, parse_sort_spec
 
 
 class RowLike:
@@ -48,7 +49,6 @@ def test_comparator_size_and_name():
 
 
 def test_comparator_depth_and_name():
-    now = datetime.now()
     root = RowLike("root", "root/", size_bytes=100, depth=0)
     child1 = RowLike("a.txt", "root/a.txt", size_bytes=10, depth=1)
     child2 = RowLike("b.txt", "root/b.txt", size_bytes=5, depth=2)

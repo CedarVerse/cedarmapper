@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Union
+from functools import cmp_to_key
 
 from cedarmapper.core.model import DirInfo, FileInfo
-from cedarmapper.render.sort import parse_sort_spec, make_comparator
-from functools import cmp_to_key
+from cedarmapper.render.sort import make_comparator, parse_sort_spec
 
 
 def _fmt_count(c: int | None) -> str:
@@ -59,9 +58,9 @@ def render_flat(
     - date_mode: 'seconds' | 'day' | 'none'
     - sort_spec: string describing sorting like 'wi-sd'
     """
-    rows: List[_DisplayRow] = []
+    rows: list[_DisplayRow] = []
 
-    def _render_node(node: Union[DirInfo, FileInfo], depth: int, parent_path: str) -> None:
+    def _render_node(node: DirInfo | FileInfo, depth: int, parent_path: str) -> None:
         display_path = (
             f"{parent_path}{node.path.name}"
             if isinstance(node, FileInfo)
@@ -108,7 +107,7 @@ def render_flat(
         rows.sort(key=cmp_to_key(comp))
 
     # Build lines
-    lines: List[str] = []
+    lines: list[str] = []
     for r in rows:
         date_str = _fmt_mtime(r.mtime, date_mode)
         if date_mode == "none":

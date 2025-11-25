@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Union
+from functools import cmp_to_key
 
 from cedarmapper.core.model import DirInfo, FileInfo
-from cedarmapper.render.sort import parse_sort_spec, make_comparator
-from functools import cmp_to_key
+from cedarmapper.render.sort import make_comparator, parse_sort_spec
 
 
 def _fmt_count(c: int | None) -> str:
@@ -43,7 +42,7 @@ def render_tree(
     - numbered_indent: if True, prefix each entry with the node depth number instead of indent chars.
     - sort_spec: sort string passed to parse_sort_spec
     """
-    lines: List[str] = []
+    lines: list[str] = []
 
     # Characters used for branches (similar to `tree` command)
     VERTICAL = "│"
@@ -58,9 +57,9 @@ def render_tree(
         comparator = make_comparator(specs)
 
     def _render_node(
-        node: Union[DirInfo, FileInfo],
+        node: DirInfo | FileInfo,
         depth: int,
-        is_last_stack: List[bool],  # stack indicating whether current ancestor is last
+        is_last_stack: list[bool],  # stack indicating whether current ancestor is last
         parent_display_path: str,
     ) -> None:
         # Build prefix either with numbered indent or with branch characters
@@ -68,8 +67,8 @@ def render_tree(
             prefix = f"{depth:>3} "
         else:
             # build tree-like prefix
-            prefix_parts: List[str] = []
-            for i, is_last in enumerate(is_last_stack[:-1]):
+            prefix_parts: list[str] = []
+            for _i, is_last in enumerate(is_last_stack[:-1]):
                 prefix_parts.append("   " if is_last else f"{VERTICAL}  ")
             if len(is_last_stack) > 0:
                 prefix_parts.append(LAST if is_last_stack[-1] else BRANCH)

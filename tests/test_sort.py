@@ -1,4 +1,4 @@
-from cedarmapper.render.sort import parse_sort_spec, SortSpec
+from cedarmapper.render.sort import SortSpec, parse_sort_spec
 
 
 def test_parse_simple_keys():

@@ -3,9 +3,7 @@
 import tempfile
 from pathlib import Path
 
-import pytest
-
-from cedarmapper.core.analyzer import _heuristic_is_binary, get_file_info, is_binary_by_file_tool
+from cedarmapper.core.analyzer import _heuristic_is_binary, get_file_info
 
 
 class TestHeuristicBinary:
