@@ -91,7 +91,7 @@ def cli(
     path: str, max_depth: int, tree: bool, follow_symlinks: bool, skip_word_count: bool
 ) -> None:
     """CLI entrypoint for cedarmapper."""
-    # Use the programmatic runner to keep logic single-sourced
+    # Build argv for the programmatic runner (single source of logic)
     argv = [path]
     if max_depth:
         argv.extend(["--max-depth", str(max_depth)])
@@ -103,9 +103,20 @@ def cli(
         argv.append("--skip-word-count")
 
     code, out = run_cli(argv)
+
+    # Explicit write + flush to avoid Click buffering/SystemExit truncation
     if out:
-        click.echo(out)
-    raise SystemExit(code)
+        # Ensure a trailing newline so the terminal prompt doesn't cling to the last line
+        if not out.endswith("\n"):
+            out_to_write = out + "\n"
+        else:
+            out_to_write = out
+        # Write directly to sys.stdout and flush immediately
+        sys.stdout.write(out_to_write)
+        sys.stdout.flush()
+
+    # Use sys.exit to terminate with the desired code
+    sys.exit(code)
 
 
 # Keep a small compatibility alias for direct calls (tests should use run_cli)
