@@ -7,6 +7,12 @@ from functools import cmp_to_key
 
 from cedarmapper.core.model import DirInfo, FileInfo
 from cedarmapper.render.sort import make_comparator, parse_sort_spec
+from cedarmapper.render.utils import (
+    format_header_row,
+    format_separator_row,
+    format_totals_row,
+    get_column_specs,
+)
 
 
 def _fmt_count(c: int | None) -> str:
@@ -34,6 +40,8 @@ def render_tree(
     date_mode: str = "seconds",
     numbered_indent: bool = False,
     sort_spec: str | None = None,
+    skip_header: bool = False,
+    skip_totals: bool = False,
 ) -> str:
     """
     Render tree structure with word count, bytes, mtime (per date_mode), and path.
@@ -41,8 +49,10 @@ def render_tree(
     - date_mode: 'seconds' | 'day' | 'none'
     - numbered_indent: if True, prefix each entry with the node depth number instead of indent chars.
     - sort_spec: sort string passed to parse_sort_spec
+    - skip_header: if True, don't show column headers
+    - skip_totals: if True, don't show totals footer
     """
-    lines: list[str] = []
+    data_lines: list[str] = []
 
     # Characters used for branches (similar to `tree` command)
     VERTICAL = "│"
@@ -82,11 +92,11 @@ def render_tree(
             date_str = _fmt_mtime(node.mtime, date_mode)
             display_name = node.path.name
             if date_mode == "none":
-                lines.append(
+                data_lines.append(
                     f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {prefix}{display_name}"
                 )
             else:
-                lines.append(
+                data_lines.append(
                     f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{display_name}"
                 )
         else:
@@ -94,11 +104,11 @@ def render_tree(
             date_str = _fmt_mtime(node.mtime, date_mode)
             display_name = f"{node.path.name}/"
             if date_mode == "none":
-                lines.append(
+                data_lines.append(
                     f"{str(node.word_count):>7} {node.size_bytes:>12} {prefix}{display_name}"
                 )
             else:
-                lines.append(
+                data_lines.append(
                     f"{str(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{display_name}"
                 )
 
@@ -157,4 +167,22 @@ def render_tree(
 
     # root: start with empty parent_display_path
     _render_node(root, 0, [], "")
+
+    # Build final output with headers and totals
+    lines: list[str] = []
+
+    # Add header if not skipped
+    if not skip_header:
+        column_specs = get_column_specs(date_mode)
+        lines.append(format_header_row(column_specs))
+
+    # Add data rows
+    lines.extend(data_lines)
+
+    # Add totals footer if not skipped and we have multiple data rows
+    if not skip_totals and len(data_lines) >= 2:
+        column_specs = get_column_specs(date_mode)
+        lines.append(format_separator_row(column_specs))
+        lines.append(format_totals_row(column_specs, root))
+
     return "\n".join(lines)

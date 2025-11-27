@@ -30,6 +30,8 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
     date_mode = "seconds"  # seconds | day | none
     numbered_indent = False
     sort_spec = None
+    skip_header = False
+    skip_totals = False
 
     it = iter(argv)
     for token in it:
@@ -58,6 +60,10 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
                 sort_spec = next(it)
             except StopIteration:
                 return 2, "Error: --sort expects a value"
+        elif token == "--skip-header":
+            skip_header = True
+        elif token == "--skip-totals":
+            skip_totals = True
         elif token.startswith("-"):
             # unknown flag
             return 2, f"Error: unknown option {token}"
@@ -80,9 +86,18 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
             date_mode=date_mode,
             numbered_indent=numbered_indent,
             sort_spec=sort_spec,
+            skip_header=skip_header,
+            skip_totals=skip_totals,
         )
     else:
-        out = render_flat(dirinfo, max_depth=max_depth, date_mode=date_mode, sort_spec=sort_spec)
+        out = render_flat(
+            dirinfo,
+            max_depth=max_depth,
+            date_mode=date_mode,
+            sort_spec=sort_spec,
+            skip_header=skip_header,
+            skip_totals=skip_totals,
+        )
 
     return 0, out
 
@@ -131,6 +146,18 @@ def cli() -> None:
     default=None,
     help="Sort specification: a series of keys optionally prefixed with '-' for reverse. Keys: w=word count, s=size, d=date, i=depth, n=name, p=path. Examples: 'w', '-s', 'wi', 'i-sd'.",
 )
+@click.option(
+    "--skip-header",
+    is_flag=True,
+    default=False,
+    help="Skip column header display.",
+)
+@click.option(
+    "--skip-totals",
+    is_flag=True,
+    default=False,
+    help="Skip totals footer display.",
+)
 def ls(
     path: str,
     max_depth: int,
@@ -140,6 +167,8 @@ def ls(
     date_mode: str,
     numbered_indent: bool,
     sort_spec: str | None,
+    skip_header: bool,
+    skip_totals: bool,
 ) -> None:
     """List repository contents with analysis for LLM consumption."""
     argv = [path]
@@ -157,6 +186,10 @@ def ls(
         argv.append("--numbered-indent")
     if sort_spec:
         argv.extend(["--sort", sort_spec])
+    if skip_header:
+        argv.append("--skip-header")
+    if skip_totals:
+        argv.append("--skip-totals")
 
     code, out = run_cli(argv)
 

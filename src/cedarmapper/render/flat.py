@@ -7,6 +7,12 @@ from functools import cmp_to_key
 
 from cedarmapper.core.model import DirInfo, FileInfo
 from cedarmapper.render.sort import make_comparator, parse_sort_spec
+from cedarmapper.render.utils import (
+    format_header_row,
+    format_separator_row,
+    format_totals_row,
+    get_column_specs,
+)
 
 
 def _fmt_count(c: int | None) -> str:
@@ -49,7 +55,13 @@ class _DisplayRow:
 
 
 def render_flat(
-    root: DirInfo, max_depth: int = 0, *, date_mode: str = "seconds", sort_spec: str | None = None
+    root: DirInfo,
+    max_depth: int = 0,
+    *,
+    date_mode: str = "seconds",
+    sort_spec: str | None = None,
+    skip_header: bool = False,
+    skip_totals: bool = False,
 ) -> str:
     """
     Render all nodes (dirs and files) that are at display depth <= max_depth.
@@ -57,6 +69,8 @@ def render_flat(
 
     - date_mode: 'seconds' | 'day' | 'none'
     - sort_spec: string describing sorting like 'wi-sd'
+    - skip_header: if True, don't show column headers
+    - skip_totals: if True, don't show totals footer
     """
     rows: list[_DisplayRow] = []
 
@@ -112,6 +126,13 @@ def render_flat(
 
     # Build lines
     lines: list[str] = []
+
+    # Add header if not skipped
+    if not skip_header:
+        column_specs = get_column_specs(date_mode)
+        lines.append(format_header_row(column_specs))
+
+    # Add data rows
     for r in rows:
         date_str = _fmt_mtime(r.mtime, date_mode)
         if date_mode == "none":
@@ -120,5 +141,11 @@ def render_flat(
             lines.append(
                 f"{_fmt_count(r.word_count):>7} {r.size_bytes:>12} {date_str:>19} {r.path}"
             )
+
+    # Add totals footer if not skipped and we have multiple data rows
+    if not skip_totals and len(rows) >= 2:
+        column_specs = get_column_specs(date_mode)
+        lines.append(format_separator_row(column_specs))
+        lines.append(format_totals_row(column_specs, root))
 
     return "\n".join(lines)

@@ -51,7 +51,7 @@ class TestCLI:
             tmppath = Path(tmpdir)
             (tmppath / "test.txt").write_text("hello world")
 
-            code, out = run_cli([str(tmppath), "--skip-word-count"])
+            code, out = run_cli([str(tmppath), "--skip-word-count", "--skip-header"])
             assert code == 0
             # because we skipped word count, first column should be "-" (or none)
             assert "-" in out.splitlines()[0]
