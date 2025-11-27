@@ -22,6 +22,67 @@ pip install -e ".[dev]"
 pip install .
 ```
 
+## Usage
+
+CedarMapper provides a sub-command interface for analyzing repository structure.
+
+### Basic Usage
+
+```bash
+cedarmapper ls [PATH] [OPTIONS]
+```
+
+### Examples
+
+```bash
+# Basic analysis of current directory
+cedarmapper ls .
+
+# Tree view with human-friendly nesting
+cedarmapper ls . --tree
+
+# Limit analysis depth
+cedarmapper ls --max-depth 2
+
+# Sort by word count descending
+cedarmapper ls --sort -w
+
+# Show dates in day format (YYYY-MM-DD)
+cedarmapper ls --date day
+
+# Skip word counting for faster analysis
+cedarmapper ls --skip-word-count
+
+# Follow symbolic links during traversal
+cedarmapper ls --follow-symlinks
+
+# Combine multiple options
+cedarmapper ls src/ --tree --max-depth 3 --sort -s
+```
+
+### Options
+
+- `--max-depth, -d` - Display max depth: 0=root only, 1=root+children, etc.
+- `--tree` - Show tree-like nested output (human-friendly)
+- `--follow-symlinks` - Follow symbolic links during traversal
+- `--skip-word-count` - Skip word counting for speed
+- `--date` - Date display: 'seconds' (default), 'day', or 'none'
+- `--numbered-indent` - Show depth as number prefix (tree only)
+- `--sort` - Sort specification using keys: w=word count, s=size, d=date, i=depth, n=name, p=path
+
+### Sort Examples
+
+```bash
+# Sort by word count descending
+cedarmapper ls --sort -w
+
+# Sort by size ascending, then name descending
+cedarmapper ls --sort "s-n"
+
+# Complex sort: depth ascending, size descending, date ascending
+cedarmapper ls --sort "i-sd"
+```
+
 ## Development
 
 ### Setup

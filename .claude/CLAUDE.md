@@ -69,15 +69,15 @@ make distclean
 ### Running the CLI
 ```bash
 # After installation, the CLI is available as:
-cedarmapper [PATH] [OPTIONS]
+cedarmapper ls [PATH] [OPTIONS]
 
 # Examples:
-cedarmapper .                           # Flat output of current directory
-cedarmapper --tree                      # Tree output
-cedarmapper --max-depth 2               # Limit depth
-cedarmapper --sort -d                   # Sort by date descending
-cedarmapper --date day                  # Show dates as YYYY-MM-DD
-cedarmapper --skip-word-count           # Skip word counting for speed
+cedarmapper ls .                           # Flat output of current directory
+cedarmapper ls --tree                      # Tree output
+cedarmapper ls --max-depth 2               # Limit depth
+cedarmapper ls --sort -d                   # Sort by date descending
+cedarmapper ls --date day                  # Show dates as YYYY-MM-DD
+cedarmapper ls --skip-word-count           # Skip word counting for speed
 ```
 
 ## Architecture

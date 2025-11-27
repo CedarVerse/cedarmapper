@@ -87,8 +87,14 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
     return 0, out
 
 
-@click.command()
-@click.argument("path", required=False, default=".")
+@click.group()
+def cli() -> None:
+    """CedarMapper - LLM Repository Analysis Tool"""
+    pass
+
+
+@cli.command()
+@click.argument("path", default=".")
 @click.option(
     "--max-depth",
     "-d",
@@ -125,7 +131,7 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
     default=None,
     help="Sort specification: a series of keys optionally prefixed with '-' for reverse. Keys: w=word count, s=size, d=date, i=depth, n=name, p=path. Examples: 'w', '-s', 'wi', 'i-sd'.",
 )
-def cli(
+def ls(
     path: str,
     max_depth: int,
     tree: bool,
@@ -135,7 +141,7 @@ def cli(
     numbered_indent: bool,
     sort_spec: str | None,
 ) -> None:
-    """CLI entrypoint for cedarmapper."""
+    """List repository contents with analysis for LLM consumption."""
     argv = [path]
     if max_depth:
         argv.extend(["--max-depth", str(max_depth)])
