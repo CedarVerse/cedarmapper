@@ -28,11 +28,15 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
     follow_symlinks = False
     skip_word_count = False
     date_format = "seconds"  # seconds | day
+    explicit_date_format = False  # Whether user explicitly set --date-format
     skip_date = False
     numbered_indent = False
     sort_spec = None
     skip_header = False
     skip_totals = False
+    tree_only = False
+    show_word_count = False
+    short_flag = False
 
     it = iter(argv)
     for token in it:
@@ -52,12 +56,23 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
         elif token == "--date-format":
             try:
                 date_format = next(it)
+                explicit_date_format = True  # User explicitly set date format
                 if date_format not in ("seconds", "day"):
                     return 2, "Error: --date-format must be one of seconds|day"
             except StopIteration:
                 return 2, "Error: --date-format expects a value"
         elif token == "--numbered-indent":
             numbered_indent = True
+        elif token in ("--tree-only", "-T"):
+            tree_only = True
+        elif token == "-t":
+            tree = True  # alias for --tree
+        elif token == "-n":
+            numbered_indent = True  # alias for --numbered-indent
+        elif token == "--show-word-count":
+            show_word_count = True
+        elif token in ("--short", "-S"):
+            short_flag = True
         elif token == "--sort":
             try:
                 sort_spec = next(it)
@@ -73,6 +88,19 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
         else:
             # positional path (first one)
             path = token
+
+    # Apply aliases and resolve conflicts
+    if short_flag:
+        tree_only = True
+        show_word_count = True
+
+    # tree_only implies tree mode for consistency
+    if tree_only and not tree:
+        tree = True
+
+    # Validate conflicting flags
+    if show_word_count and skip_word_count:
+        return 2, "Error: --show-word-count and --skip-word-count are mutually exclusive"
 
     start = Path(path)
     if not start.exists():
@@ -93,6 +121,9 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
             skip_header=skip_header,
             skip_totals=skip_totals,
             skip_word_count=skip_word_count,
+            tree_only=tree_only,
+            show_word_count=show_word_count,
+            explicit_date_format=explicit_date_format,
         )
     else:
         out = render_flat(
@@ -104,6 +135,9 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
             skip_header=skip_header,
             skip_totals=skip_totals,
             skip_word_count=skip_word_count,
+            tree_only=tree_only,
+            show_word_count=show_word_count,
+            explicit_date_format=explicit_date_format,
         )
 
     return 0, out
@@ -171,6 +205,40 @@ def cli() -> None:
     default=False,
     help="Skip totals footer display.",
 )
+@click.option(
+    "--tree-only",
+    "-T",
+    is_flag=True,
+    default=False,
+    help="Show only path column (tree-only mode).",
+)
+@click.option(
+    "-t",
+    "tree_alias",
+    is_flag=True,
+    default=False,
+    help="Alias for --tree.",
+)
+@click.option(
+    "-n",
+    "numbered_indent_alias",
+    is_flag=True,
+    default=False,
+    help="Alias for --numbered-indent.",
+)
+@click.option(
+    "--show-word-count",
+    is_flag=True,
+    default=False,
+    help="Show word count column (overrides --skip-word-count).",
+)
+@click.option(
+    "--short",
+    "-S",
+    is_flag=True,
+    default=False,
+    help="Alias for --tree-only --show-word-count.",
+)
 def ls(
     path: str,
     max_depth: int,
@@ -183,8 +251,30 @@ def ls(
     sort_spec: str | None,
     skip_header: bool,
     skip_totals: bool,
+    tree_only: bool,
+    tree_alias: bool,
+    numbered_indent_alias: bool,
+    show_word_count: bool,
+    short: bool,
 ) -> None:
     """List repository contents with analysis for LLM consumption."""
+    # Apply aliases
+    tree = tree or tree_alias
+    numbered_indent = numbered_indent or numbered_indent_alias
+
+    # Apply short flag alias
+    if short:
+        tree_only = True
+        show_word_count = True
+
+    # Validate conflicting flags
+    if show_word_count and skip_word_count:
+        raise click.BadParameter("--show-word-count and --skip-word-count are mutually exclusive")
+
+    # tree_only implies tree mode for consistency
+    if tree_only and not tree:
+        tree = True
+
     argv = [path]
     if max_depth:
         argv.extend(["--max-depth", str(max_depth)])
@@ -206,6 +296,12 @@ def ls(
         argv.append("--skip-header")
     if skip_totals:
         argv.append("--skip-totals")
+    if tree_only:
+        argv.append("--tree-only")
+    if show_word_count:
+        argv.append("--show-word-count")
+    if short:
+        argv.append("--short")
 
     code, out = run_cli(argv)
 

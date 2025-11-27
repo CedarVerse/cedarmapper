@@ -8,23 +8,13 @@ from functools import cmp_to_key
 from cedarmapper.core.model import DirInfo, FileInfo
 from cedarmapper.render.sort import make_comparator, parse_sort_spec
 from cedarmapper.render.utils import (
+    DisplayConfig,
+    format_data_row,
     format_header_row,
     format_separator_row,
     format_totals_row,
     get_column_specs,
 )
-
-
-def _fmt_count(c: int | None) -> str:
-    return "-" if c is None else str(c)
-
-
-def _fmt_mtime(dt: datetime, mode: str) -> str:
-    if mode == "none":
-        return ""
-    if mode == "day":
-        return dt.date().isoformat()
-    return dt.replace(microsecond=0).isoformat()
 
 
 class _DisplayRow:
@@ -64,6 +54,9 @@ def render_flat(
     skip_header: bool = False,
     skip_totals: bool = False,
     skip_word_count: bool = False,
+    tree_only: bool = False,
+    show_word_count: bool = False,
+    explicit_date_format: bool = False,
 ) -> str:
     """
     Render all nodes (dirs and files) that are at display depth <= max_depth.
@@ -126,36 +119,55 @@ def render_flat(
         comp = make_comparator(specs)
         rows.sort(key=cmp_to_key(comp))
 
+    # Create display configuration
+    config = DisplayConfig(
+        tree_only=tree_only,
+        show_word_count=show_word_count,
+        skip_word_count=skip_word_count,
+        skip_date=skip_date,
+        date_format=date_format,
+        explicit_date_format=explicit_date_format,
+    )
+
     # Build lines
     lines: list[str] = []
 
     # Add header if not skipped
     if not skip_header:
-        column_specs = get_column_specs(date_format, skip_word_count, skip_date)
-        lines.append(format_header_row(column_specs))
+        # For backward compatibility with existing tests, use original column specs
+        # but adjusted for new tree_only logic
+        effective_skip_word_count = skip_word_count and not show_word_count
+        effective_skip_date = skip_date or (tree_only and date_format == "none")
+
+        column_specs = get_column_specs(date_format, effective_skip_word_count, effective_skip_date)
+
+        # Special case: tree_only with date re-added
+        if tree_only and not skip_date and date_format != "none":
+            column_specs = [spec for spec in column_specs if spec.name != "Size"]
+
+        # Show path column unless tree_only with no other columns
+        show_path = not (tree_only and not column_specs and date_format == "none")
+        lines.append(format_header_row(column_specs, show_path=show_path))
 
     # Add data rows
     for r in rows:
-        date_str = _fmt_mtime(r.mtime, date_format)
-        if skip_word_count and skip_date:
-            # Size + Path
-            lines.append(f"{r.size_bytes:>12} {r.path}")
-        elif skip_word_count and not skip_date:
-            # Size + Modified + Path
-            lines.append(f"{r.size_bytes:>12} {date_str:>19} {r.path}")
-        elif not skip_word_count and skip_date:
-            # Words + Size + Path
-            lines.append(f"{_fmt_count(r.word_count):>7} {r.size_bytes:>12} {r.path}")
-        else:
-            # Words + Size + Modified + Path
-            lines.append(
-                f"{_fmt_count(r.word_count):>7} {r.size_bytes:>12} {date_str:>19} {r.path}"
-            )
+        line = format_data_row(config, r.obj, r.path)
+        lines.append(line)
 
     # Add totals footer if not skipped and we have multiple data rows
     if not skip_totals and len(rows) >= 2:
-        column_specs = get_column_specs(date_format, skip_word_count, skip_date)
-        lines.append(format_separator_row(column_specs))
-        lines.append(format_totals_row(column_specs, root))
+        effective_skip_word_count = skip_word_count and not show_word_count
+        effective_skip_date = skip_date or (tree_only and date_format == "none")
+
+        column_specs = get_column_specs(date_format, effective_skip_word_count, effective_skip_date)
+
+        # Special case: tree_only with date re-added
+        if tree_only and not skip_date and date_format != "none":
+            column_specs = [spec for spec in column_specs if spec.name != "Size"]
+
+        # Show path column unless tree_only with no other columns
+        show_path = not (tree_only and not column_specs and date_format == "none")
+        lines.append(format_separator_row(column_specs, show_path=show_path))
+        lines.append(format_totals_row(column_specs, root, show_path=show_path))
 
     return "\n".join(lines)
