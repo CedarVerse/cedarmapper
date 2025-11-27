@@ -58,10 +58,12 @@ def render_flat(
     root: DirInfo,
     max_depth: int = 0,
     *,
-    date_mode: str = "seconds",
+    date_format: str = "seconds",
+    skip_date: bool = False,
     sort_spec: str | None = None,
     skip_header: bool = False,
     skip_totals: bool = False,
+    skip_word_count: bool = False,
 ) -> str:
     """
     Render all nodes (dirs and files) that are at display depth <= max_depth.
@@ -129,22 +131,30 @@ def render_flat(
 
     # Add header if not skipped
     if not skip_header:
-        column_specs = get_column_specs(date_mode)
+        column_specs = get_column_specs(date_format, skip_word_count, skip_date)
         lines.append(format_header_row(column_specs))
 
     # Add data rows
     for r in rows:
-        date_str = _fmt_mtime(r.mtime, date_mode)
-        if date_mode == "none":
+        date_str = _fmt_mtime(r.mtime, date_format)
+        if skip_word_count and skip_date:
+            # Size + Path
+            lines.append(f"{r.size_bytes:>12} {r.path}")
+        elif skip_word_count and not skip_date:
+            # Size + Modified + Path
+            lines.append(f"{r.size_bytes:>12} {date_str:>19} {r.path}")
+        elif not skip_word_count and skip_date:
+            # Words + Size + Path
             lines.append(f"{_fmt_count(r.word_count):>7} {r.size_bytes:>12} {r.path}")
         else:
+            # Words + Size + Modified + Path
             lines.append(
                 f"{_fmt_count(r.word_count):>7} {r.size_bytes:>12} {date_str:>19} {r.path}"
             )
 
     # Add totals footer if not skipped and we have multiple data rows
     if not skip_totals and len(rows) >= 2:
-        column_specs = get_column_specs(date_mode)
+        column_specs = get_column_specs(date_format, skip_word_count, skip_date)
         lines.append(format_separator_row(column_specs))
         lines.append(format_totals_row(column_specs, root))
 

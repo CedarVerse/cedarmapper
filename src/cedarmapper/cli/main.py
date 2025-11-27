@@ -27,7 +27,8 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
     tree = False
     follow_symlinks = False
     skip_word_count = False
-    date_mode = "seconds"  # seconds | day | none
+    date_format = "seconds"  # seconds | day
+    skip_date = False
     numbered_indent = False
     sort_spec = None
     skip_header = False
@@ -46,13 +47,15 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
             follow_symlinks = True
         elif token == "--skip-word-count":
             skip_word_count = True
-        elif token == "--date":
+        elif token == "--skip-date":
+            skip_date = True
+        elif token == "--date-format":
             try:
-                date_mode = next(it)
-                if date_mode not in ("seconds", "day", "none"):
-                    return 2, "Error: --date must be one of seconds|day|none"
+                date_format = next(it)
+                if date_format not in ("seconds", "day"):
+                    return 2, "Error: --date-format must be one of seconds|day"
             except StopIteration:
-                return 2, "Error: --date expects a value"
+                return 2, "Error: --date-format expects a value"
         elif token == "--numbered-indent":
             numbered_indent = True
         elif token == "--sort":
@@ -83,20 +86,24 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
         out = render_tree(
             dirinfo,
             max_depth=max_depth,
-            date_mode=date_mode,
+            date_format=date_format,
+            skip_date=skip_date,
             numbered_indent=numbered_indent,
             sort_spec=sort_spec,
             skip_header=skip_header,
             skip_totals=skip_totals,
+            skip_word_count=skip_word_count,
         )
     else:
         out = render_flat(
             dirinfo,
             max_depth=max_depth,
-            date_mode=date_mode,
+            date_format=date_format,
+            skip_date=skip_date,
             sort_spec=sort_spec,
             skip_header=skip_header,
             skip_totals=skip_totals,
+            skip_word_count=skip_word_count,
         )
 
     return 0, out
@@ -127,11 +134,17 @@ def cli() -> None:
     "--skip-word-count", is_flag=True, default=False, help="Skip word counting for speed."
 )
 @click.option(
-    "--date",
-    "date_mode",
-    type=click.Choice(["seconds", "day", "none"], case_sensitive=True),
+    "--date-format",
+    "date_format",
+    type=click.Choice(["seconds", "day"], case_sensitive=True),
     default="seconds",
-    help="Date display: 'seconds' (YYYY-MM-DDTHH:MM:SS), 'day' (YYYY-MM-DD), or 'none' (omit).",
+    help="Date format: 'seconds' (YYYY-MM-DDTHH:MM:SS) or 'day' (YYYY-MM-DD).",
+)
+@click.option(
+    "--skip-date",
+    is_flag=True,
+    default=False,
+    help="Skip date display entirely.",
 )
 @click.option(
     "--numbered-indent",
@@ -164,7 +177,8 @@ def ls(
     tree: bool,
     follow_symlinks: bool,
     skip_word_count: bool,
-    date_mode: str,
+    date_format: str,
+    skip_date: bool,
     numbered_indent: bool,
     sort_spec: str | None,
     skip_header: bool,
@@ -180,8 +194,10 @@ def ls(
         argv.append("--follow-symlinks")
     if skip_word_count:
         argv.append("--skip-word-count")
-    if date_mode and date_mode != "seconds":
-        argv.extend(["--date", date_mode])
+    if skip_date:
+        argv.append("--skip-date")
+    if date_format and date_format != "seconds":
+        argv.extend(["--date-format", date_format])
     if numbered_indent:
         argv.append("--numbered-indent")
     if sort_spec:

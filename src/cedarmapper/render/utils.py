@@ -15,14 +15,14 @@ class ColumnSpec(NamedTuple):
     formatter: callable
 
 
-def get_column_specs(date_mode: str) -> list[ColumnSpec]:
-    """Get column specifications based on date mode."""
-    specs = [
-        ColumnSpec("Words", 7, _fmt_count),
-        ColumnSpec("Size", 12, lambda x: str(x)),
-    ]
-    if date_mode != "none":
-        specs.append(ColumnSpec("Modified", 19, lambda dt: _fmt_mtime(dt, date_mode)))
+def get_column_specs(date_format: str, skip_word_count: bool = False, skip_date: bool = False) -> list[ColumnSpec]:
+    """Get column specifications based on date format and skip preferences."""
+    specs = []
+    if not skip_word_count:
+        specs.append(ColumnSpec("Words", 7, _fmt_count))
+    specs.append(ColumnSpec("Size", 12, lambda x: str(x)))
+    if not skip_date:
+        specs.append(ColumnSpec("Modified", 19, lambda dt: _fmt_mtime(dt, date_format)))
     return specs
 
 
@@ -69,10 +69,9 @@ def _fmt_count(c: int | None) -> str:
     return "-" if c is None else str(c)
 
 
-def _fmt_mtime(dt: datetime, mode: str) -> str:
+def _fmt_mtime(dt: datetime, format_mode: str) -> str:
     """Format modification time for display."""
-    if mode == "none":
-        return ""
-    if mode == "day":
+    if format_mode == "day":
         return dt.date().isoformat()
+    # default: seconds
     return dt.replace(microsecond=0).isoformat()

@@ -152,7 +152,7 @@ class TestHeadersTotals:
             assert len(total_lines) == 0
 
     def test_date_mode_adaptation_headers(self):
-        """Test headers adapt to --date none."""
+        """Test headers adapt to --skip-date."""
         with tempfile.TemporaryDirectory() as tmpdir:
             tmppath = Path(tmpdir)
             (tmppath / "file1.txt").write_text("hello world")
@@ -161,7 +161,7 @@ class TestHeadersTotals:
             # With date
             code_with_date, out_with_date = run_cli([str(tmppath), "--max-depth", "1"])
             # Without date
-            code_no_date, out_no_date = run_cli([str(tmppath), "--date", "none", "--max-depth", "1"])
+            code_no_date, out_no_date = run_cli([str(tmppath), "--skip-date", "--max-depth", "1"])
 
             assert code_with_date == 0 and code_no_date == 0
 

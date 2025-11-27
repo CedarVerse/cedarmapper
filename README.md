@@ -48,7 +48,10 @@ cedarmapper ls --max-depth 2
 cedarmapper ls --sort -w
 
 # Show dates in day format (YYYY-MM-DD)
-cedarmapper ls --date day
+cedarmapper ls --date-format day
+
+# Skip date display entirely
+cedarmapper ls --skip-date
 
 # Skip word counting for faster analysis
 cedarmapper ls --skip-word-count
@@ -66,7 +69,8 @@ cedarmapper ls src/ --tree --max-depth 3 --sort -s
 - `--tree` - Show tree-like nested output (human-friendly)
 - `--follow-symlinks` - Follow symbolic links during traversal
 - `--skip-word-count` - Skip word counting for speed
-- `--date` - Date display: 'seconds' (default), 'day', or 'none'
+- `--date-format` - Date format: 'seconds' (default) or 'day'
+- `--skip-date` - Skip date display entirely
 - `--numbered-indent` - Show depth as number prefix (tree only)
 - `--sort` - Sort specification using keys: w=word count, s=size, d=date, i=depth, n=name, p=path
 

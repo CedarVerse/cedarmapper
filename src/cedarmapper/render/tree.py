@@ -37,11 +37,13 @@ def render_tree(
     root: DirInfo,
     max_depth: int = 0,
     *,
-    date_mode: str = "seconds",
+    date_format: str = "seconds",
+    skip_date: bool = False,
     numbered_indent: bool = False,
     sort_spec: str | None = None,
     skip_header: bool = False,
     skip_totals: bool = False,
+    skip_word_count: bool = False,
 ) -> str:
     """
     Render tree structure with word count, bytes, mtime (per date_mode), and path.
@@ -89,28 +91,36 @@ def render_tree(
             prefix = "".join(prefix_parts)
 
         if isinstance(node, FileInfo):
-            date_str = _fmt_mtime(node.mtime, date_mode)
+            date_str = _fmt_mtime(node.mtime, date_format)
             display_name = node.path.name
-            if date_mode == "none":
-                data_lines.append(
-                    f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {prefix}{display_name}"
-                )
+            if skip_word_count and skip_date:
+                # Size + Path
+                data_lines.append(f"{node.size_bytes:>12} {prefix}{display_name}")
+            elif skip_word_count and not skip_date:
+                # Size + Modified + Path
+                data_lines.append(f"{node.size_bytes:>12} {date_str:>19} {prefix}{display_name}")
+            elif not skip_word_count and skip_date:
+                # Words + Size + Path
+                data_lines.append(f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {prefix}{display_name}")
             else:
-                data_lines.append(
-                    f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{display_name}"
-                )
+                # Words + Size + Modified + Path
+                data_lines.append(f"{_fmt_count(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{display_name}")
         else:
             # DirInfo
-            date_str = _fmt_mtime(node.mtime, date_mode)
+            date_str = _fmt_mtime(node.mtime, date_format)
             display_name = f"{node.path.name}/"
-            if date_mode == "none":
-                data_lines.append(
-                    f"{str(node.word_count):>7} {node.size_bytes:>12} {prefix}{display_name}"
-                )
+            if skip_word_count and skip_date:
+                # Size + Path
+                data_lines.append(f"{node.size_bytes:>12} {prefix}{display_name}")
+            elif skip_word_count and not skip_date:
+                # Size + Modified + Path
+                data_lines.append(f"{node.size_bytes:>12} {date_str:>19} {prefix}{display_name}")
+            elif not skip_word_count and skip_date:
+                # Words + Size + Path
+                data_lines.append(f"{str(node.word_count):>7} {node.size_bytes:>12} {prefix}{display_name}")
             else:
-                data_lines.append(
-                    f"{str(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{display_name}"
-                )
+                # Words + Size + Modified + Path
+                data_lines.append(f"{str(node.word_count):>7} {node.size_bytes:>12} {date_str:>19} {prefix}{display_name}")
 
             # If we are allowed to show children (display depth), iterate
             if depth < max_depth:
@@ -173,7 +183,7 @@ def render_tree(
 
     # Add header if not skipped
     if not skip_header:
-        column_specs = get_column_specs(date_mode)
+        column_specs = get_column_specs(date_format, skip_word_count, skip_date)
         lines.append(format_header_row(column_specs))
 
     # Add data rows
@@ -181,7 +191,7 @@ def render_tree(
 
     # Add totals footer if not skipped and we have multiple data rows
     if not skip_totals and len(data_lines) >= 2:
-        column_specs = get_column_specs(date_mode)
+        column_specs = get_column_specs(date_format, skip_word_count, skip_date)
         lines.append(format_separator_row(column_specs))
         lines.append(format_totals_row(column_specs, root))
 
