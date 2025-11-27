@@ -118,7 +118,9 @@ class TestCLI:
             assert "Size" in header
 
             # Test 4: --skip-word-count + --skip-header + --skip-totals
-            code, out = run_cli([str(tmppath), "--skip-word-count", "--skip-header", "--skip-totals"])
+            code, out = run_cli(
+                [str(tmppath), "--skip-word-count", "--skip-header", "--skip-totals"]
+            )
             assert code == 0
             lines = out.splitlines()
             # Should have only data lines, no headers or totals
@@ -148,7 +150,9 @@ class TestCLI:
             (subsub / "deep.txt").write_text("deep content")
 
             # Test tree mode with --skip-word-count
-            code, out_tree = run_cli([str(tmppath), "--tree", "--skip-word-count", "--max-depth", "2"])
+            code, out_tree = run_cli(
+                [str(tmppath), "--tree", "--skip-word-count", "--max-depth", "2"]
+            )
             assert code == 0
             lines = out_tree.splitlines()
 
@@ -159,7 +163,9 @@ class TestCLI:
 
             # Should have tree characters in data lines
             data_lines = lines[1:]
-            has_tree_chars = any("├── " in line or "└── " in line or "│  " in line for line in data_lines)
+            has_tree_chars = any(
+                "├── " in line or "└── " in line or "│  " in line for line in data_lines
+            )
             assert has_tree_chars
 
             # No "- " pattern in data lines since Words column is hidden
