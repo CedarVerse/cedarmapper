@@ -1,6 +1,8 @@
 import tempfile
 from pathlib import Path
+
 from cedarmapper.cli.main import run_cli
+
 
 def test_max_depth_filtering():
     """
