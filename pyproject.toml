@@ -42,7 +42,7 @@ docs = [
 ]
 
 [project.scripts]
-cedarmapper = "cedarmapper.cli.main:cli"
+cedarmapper = "cedarmapper.cli.main:main_with_preprocess"
 
 [project.urls]
 Homepage = "https://github.com/yourusername/cedarmapper"

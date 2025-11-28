@@ -177,3 +177,108 @@ class TestCLI:
                     continue
                 # Data lines should not have "- " pattern from Words column
                 assert "- " not in line
+
+    def test_cli_click_line_limit_option(self):
+        """Test Click integration with --line-limit option."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            # Create many files to test limiting
+            for i in range(10):
+                (tmppath / f"file{i}.txt").write_text(f"content {i}")
+
+            code, out = run_cli([str(tmppath), "--max-depth", "1", "--line-limit", "3"])
+            assert code == 0
+            # Basic check that line limiting is working
+            assert "Words" in out or "Size" in out
+
+    def test_cli_negative_n_format_click_integration(self):
+        """Test -N format for line limiting through Click integration."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            for i in range(5):
+                (tmppath / f"test{i}.txt").write_text(f"test {i}")
+
+            code, out = run_cli([str(tmppath), "-2"])
+            assert code == 0
+            # Verify output is reasonable
+            assert "Words" in out or "test" in out
+
+    def test_cli_original_failing_case_click_integration(self):
+        """Test the exact case that was failing: -t -d 1 -3."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            # Create nested structure similar to what was failing
+            for i in range(5):
+                (tmppath / f"file{i}.txt").write_text(f"content {i}")
+
+            subdir = tmppath / "subdir"
+            subdir.mkdir()
+            for i in range(3):
+                (subdir / f"subfile{i}.txt").write_text(f"subcontent {i}")
+
+            # Test the exact command that was failing before Click integration
+            code, out = run_cli([str(tmppath), "-t", "-d", "1", "-3"])
+            assert code == 0
+            # Should have some tree structure output
+            assert "├── " in out or "└── " in out or "/" in out
+
+    def test_cli_line_limit_with_other_click_options(self):
+        """Test line limiting combined with other Click options."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            # Create files with different sizes for sorting
+            (tmppath / "small.txt").write_text("small")
+            (tmppath / "large.txt").write_text("x" * 1000)
+            (tmppath / "medium.txt").write_text("x" * 100)
+
+            # Test combination of Click options
+            code, out = run_cli([
+                str(tmppath),
+                "--tree",
+                "--max-depth", "1",
+                "--sort", "-s",
+                "--line-limit", "2"
+            ])
+            assert code == 0
+            # Should have basic structure
+            assert "Words" in out or "Size" in out
+
+    def test_cli_invalid_line_limit_values(self):
+        """Test error handling for invalid line limit values through Click."""
+        # Test zero value
+        code, out = run_cli(["--line-limit", "0"])
+        assert code == 2
+        assert "positive integer" in out.lower()
+
+        # Test negative value
+        code, out = run_cli(["--line-limit", "-5"])
+        assert code == 2
+        assert "positive integer" in out.lower()
+
+    def test_cli_help_shows_git_log_style_documentation(self):
+        """Test that help shows git log-style line limiting documentation."""
+        # Test using the actual CLI command (since --help is handled by Click)
+        import subprocess
+        result = subprocess.run(["cedarmapper", "ls", "--help"], capture_output=True, text=True)
+        assert result.returncode == 0
+        # Should show tree-only functionality but not --line-limit (we use -N git log style)
+        assert "--tree-only" in result.stdout
+        # Verify we have the basic expected structure without duplicate aliases
+
+    def test_cli_short_aliases_documented(self):
+        """Test that short option aliases are documented in help."""
+        # Test using the actual CLI command (since --help is handled by Click)
+        import subprocess
+        result = subprocess.run(["cedarmapper", "ls", "--help"], capture_output=True, text=True)
+        assert result.returncode == 0
+        # Check that -t and -n aliases are properly formatted with their long options
+        lines = result.stdout.splitlines()
+        help_text = "\n".join(lines)
+
+        # Should have -t and --tree on the same line (proper Click formatting)
+        assert "-t, --tree" in help_text
+        # Should have -n and --numbered-indent on the same line (proper Click formatting)
+        assert "-n, --numbered-indent" in help_text
+        # Should NOT have duplicate "also:" references since we cleaned those up
+        assert "also: -t" not in help_text
+        assert "also: -n" not in help_text

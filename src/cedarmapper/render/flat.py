@@ -57,6 +57,7 @@ def render_flat(
     tree_only: bool = False,
     show_word_count: bool = False,
     explicit_date_format: bool = False,
+    line_limit: int = 0,
 ) -> str:
     """
     Render all nodes (dirs and files) that are at display depth <= max_depth.
@@ -134,40 +135,48 @@ def render_flat(
 
     # Add header if not skipped
     if not skip_header:
-        # For backward compatibility with existing tests, use original column specs
-        # but adjusted for new tree_only logic
-        effective_skip_word_count = skip_word_count and not show_word_count
-        effective_skip_date = skip_date or (tree_only and date_format == "none")
-
-        column_specs = get_column_specs(date_format, effective_skip_word_count, effective_skip_date)
-
-        # Special case: tree_only with date re-added
-        if tree_only and not skip_date and date_format != "none":
-            column_specs = [spec for spec in column_specs if spec.name != "Size"]
-
-        # Show path column unless tree_only with no other columns
-        show_path = not (tree_only and not column_specs and date_format == "none")
+        # Use config-based column specs for consistency and DRY principle
+        column_specs = config.get_active_columns()
+        show_path = True  # Always show path in flat mode
         lines.append(format_header_row(column_specs, show_path=show_path))
 
+    # Apply line limiting after sorting
+    if line_limit > 0:
+        limited_rows = rows[:line_limit]
+    else:
+        limited_rows = rows
+
     # Add data rows
-    for r in rows:
+    for r in limited_rows:
         line = format_data_row(config, r.obj, r.path)
         lines.append(line)
 
     # Add totals footer if not skipped and we have multiple data rows
-    if not skip_totals and len(rows) >= 2:
-        effective_skip_word_count = skip_word_count and not show_word_count
-        effective_skip_date = skip_date or (tree_only and date_format == "none")
-
-        column_specs = get_column_specs(date_format, effective_skip_word_count, effective_skip_date)
-
-        # Special case: tree_only with date re-added
-        if tree_only and not skip_date and date_format != "none":
-            column_specs = [spec for spec in column_specs if spec.name != "Size"]
-
-        # Show path column unless tree_only with no other columns
-        show_path = not (tree_only and not column_specs and date_format == "none")
+    if not skip_totals and len(limited_rows) >= 2:
+        # Use config-based column specs for consistency and DRY principle
+        column_specs = config.get_active_columns()
+        show_path = True  # Always show path in flat mode
         lines.append(format_separator_row(column_specs, show_path=show_path))
-        lines.append(format_totals_row(column_specs, root, show_path=show_path))
+
+        # Create limited root for totals calculation (only displayed items)
+        if line_limit > 0 and len(limited_rows) < len(rows):
+            # Calculate totals from displayed items only
+
+            # Create a minimal DirInfo with totals from limited rows
+            total_size = sum(r.obj.size_bytes for r in limited_rows)
+            total_word_count = sum(r.obj.word_count for r in limited_rows if r.obj.word_count is not None)
+            latest_mtime = max((r.obj.mtime for r in limited_rows), default=datetime.min)
+
+            limited_root = DirInfo(
+                path=root.path,
+                size_bytes=total_size,
+                word_count=total_word_count,
+                mtime=latest_mtime,
+                children=[]  # Children not needed for totals
+            )
+            lines.append(format_totals_row(column_specs, limited_root, show_path=show_path))
+        else:
+            # Use full root totals when no limiting or when all items are shown
+            lines.append(format_totals_row(column_specs, root, show_path=show_path))
 
     return "\n".join(lines)
