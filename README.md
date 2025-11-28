@@ -4,9 +4,9 @@
 [![Python](https://img.shields.io/badge/python-%E2%89%A53.12-blue.svg)](https://python.org)
 [![Code Style](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-Ultra-fast directory traversal with word counting, statistical analysis, and structured output designed specifically for LLM workflows and code repository understanding.
+CedarMapper is a powerful CLI tool for **code analysis** and **repository visualization** that generates comprehensive **project analytics** for **LLM** consumption. Perfect for **developer tools** workflows, this **directory analysis** solution provides **code statistics** and **code overview** capabilities with multi-key sorting and structured YAML output.
 
-## ✨ Key Features
+## ✨ Key Features: Repository Analysis & Code Statistics
 
 - **🎯 Structured YAML Output** with front matter for programmatic consumption
 - **📊 Advanced Analytics Columns**: node depth, file/directory counts, average statistics
@@ -16,7 +16,7 @@ Ultra-fast directory traversal with word counting, statistical analysis, and str
 - **🌳 Rich Tree Views**: numbered indentation and prefix separation
 - **🔍 Binary File Detection**: intelligent content analysis and caching
 
-## 🚀 Quick Start
+## 🚀 Quick Start: CLI Tool Installation & Usage
 
 ### Installation
 
@@ -43,7 +43,7 @@ cedarmapper ls . --sort "-sf" --max-depth 3
 cedarmapper ls . -10 --sort "-s"
 ```
 
-## 🎯 Structured YAML Output
+## 🎯 Structured YAML Output: LLM-Optimized Data Format
 
 Generate machine-readable repository analysis with comprehensive metadata:
 
@@ -103,7 +103,7 @@ entries:
 - CI/CD pipeline integration
 - Code review automation
 
-## 📊 Advanced Analytics Columns
+## 📊 Advanced Analytics: Project Statistics & Directory Analysis
 
 Display comprehensive statistics about your repository structure:
 
@@ -195,7 +195,7 @@ Words         Size            Modified Path
   94294     14947634 2025-11-28T15:25:22 TOTAL
 ```
 
-## ⚡ Performance Features
+## ⚡ Performance Features: High-Speed Directory Analysis
 
 ### Linux Tool Integration
 CedarMapper automatically leverages Linux tools for maximum performance:
@@ -222,7 +222,7 @@ cedarmapper ls . --show-word-count
 cedarmapper ls src/ --max-depth 2 --file-count --dir-count
 ```
 
-## 🔧 Practical Workflows
+## 🔧 Practical Workflows: Real-World Developer Tools Usage
 
 ### Repository Overview for LLMs
 ```bash
@@ -266,7 +266,7 @@ cedarmapper ls . --sort "-f" --max-depth 3
 cedarmapper ls . --sort "z" --avg-size --max-depth 2
 ```
 
-## 📊 Feature Comparison
+## 📊 Feature Comparison: CedarMapper vs Other Code Analysis Tools
 
 | Feature | CedarMapper | `tree` | `fd/find` | `llm-repo-tools` |
 |---------|-------------|--------|-----------|------------------|

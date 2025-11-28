@@ -5,24 +5,37 @@ build-backend = "hatchling.build"
 [project]
 name = "cedarmapper"
 version = "0.1.0"
-description = "Tool to help LLMs get overviews of large repos at desired granularity levels"
+description = "Advanced CLI tool for LLM-optimized repository analysis with word counting, multi-key sorting, and structured YAML output. Perfect for AI-powered code analysis and project overview generation."
 readme = "README.md"
 requires-python = ">=3.12"
 license = {text = "Apache-2.0"}
 authors = [
     {name = "Your Name", email = "your.email@example.com"}
 ]
-keywords = ["llm", "repository", "analysis", "code-overview"]
+keywords = ["cli-tool", "code-analysis", "project-analytics", "developer-tools", "code-overview", "directory-analysis", "llm-tool", "code-statistics", "repository-visualization"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
+    "Intended Audience :: Education",
     "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Unix",
+    "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
-    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Documentation",
+    "Topic :: Software Development :: Tools",
+    "Topic :: System :: Archiving",
+    "Topic :: System :: Filesystems",
+    "Topic :: System :: Monitoring",
+    "Topic :: System :: Systems Administration",
+    "Topic :: Text Processing",
+    "Topic :: Utilities",
+    "Typing :: Typed",
 ]
 dependencies = [
     "click>=8.0.0",
