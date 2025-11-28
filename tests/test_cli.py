@@ -232,13 +232,9 @@ class TestCLI:
             (tmppath / "medium.txt").write_text("x" * 100)
 
             # Test combination of Click options
-            code, out = run_cli([
-                str(tmppath),
-                "--tree",
-                "--max-depth", "1",
-                "--sort", "-s",
-                "--line-limit", "2"
-            ])
+            code, out = run_cli(
+                [str(tmppath), "--tree", "--max-depth", "1", "--sort", "-s", "--line-limit", "2"]
+            )
             assert code == 0
             # Should have basic structure
             assert "Words" in out or "Size" in out
@@ -259,6 +255,7 @@ class TestCLI:
         """Test that help shows git log-style line limiting documentation."""
         # Test using the actual CLI command (since --help is handled by Click)
         import subprocess
+
         result = subprocess.run(["cedarmapper", "ls", "--help"], capture_output=True, text=True)
         assert result.returncode == 0
         # Should show tree-only functionality but not --line-limit (we use -N git log style)
@@ -269,6 +266,7 @@ class TestCLI:
         """Test that short option aliases are documented in help."""
         # Test using the actual CLI command (since --help is handled by Click)
         import subprocess
+
         result = subprocess.run(["cedarmapper", "ls", "--help"], capture_output=True, text=True)
         assert result.returncode == 0
         # Check that -t and -n aliases are properly formatted with their long options

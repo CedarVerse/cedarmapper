@@ -24,7 +24,9 @@ class TestLineLimiting:
             assert code_unlimited == 0
 
             # Test with line limit - should show fewer items
-            code_limited, out_limited = run_cli([str(tmppath), "--max-depth", "1", "--line-limit", "3"])
+            code_limited, out_limited = run_cli(
+                [str(tmppath), "--max-depth", "1", "--line-limit", "3"]
+            )
             assert code_limited == 0
 
             # The limited output should be shorter than unlimited output
@@ -79,12 +81,17 @@ class TestLineLimiting:
             (tmppath / "medium.txt").write_text("x" * 100)
 
             # Test combination of line limiting and sorting
-            code, out = run_cli([
-                str(tmppath),
-                "--max-depth", "1",
-                "--sort", "-s",  # Sort by size descending
-                "--line-limit", "2"
-            ])
+            code, out = run_cli(
+                [
+                    str(tmppath),
+                    "--max-depth",
+                    "1",
+                    "--sort",
+                    "-s",  # Sort by size descending
+                    "--line-limit",
+                    "2",
+                ]
+            )
             assert code == 0
             # Should have basic structure
             assert "Words" in out or "Size" in out

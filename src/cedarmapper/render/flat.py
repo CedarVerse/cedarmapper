@@ -13,7 +13,6 @@ from cedarmapper.render.utils import (
     format_header_row,
     format_separator_row,
     format_totals_row,
-    get_column_specs,
 )
 
 
@@ -164,7 +163,9 @@ def render_flat(
 
             # Create a minimal DirInfo with totals from limited rows
             total_size = sum(r.obj.size_bytes for r in limited_rows)
-            total_word_count = sum(r.obj.word_count for r in limited_rows if r.obj.word_count is not None)
+            total_word_count = sum(
+                r.obj.word_count for r in limited_rows if r.obj.word_count is not None
+            )
             latest_mtime = max((r.obj.mtime for r in limited_rows), default=datetime.min)
 
             limited_root = DirInfo(
@@ -172,7 +173,7 @@ def render_flat(
                 size_bytes=total_size,
                 word_count=total_word_count,
                 mtime=latest_mtime,
-                children=[]  # Children not needed for totals
+                children=[],  # Children not needed for totals
             )
             lines.append(format_totals_row(column_specs, limited_root, show_path=show_path))
         else:

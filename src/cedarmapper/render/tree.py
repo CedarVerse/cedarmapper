@@ -12,7 +12,6 @@ from cedarmapper.render.utils import (
     format_header_row,
     format_separator_row,
     format_totals_row,
-    get_column_specs,
 )
 
 

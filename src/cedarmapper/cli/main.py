@@ -182,12 +182,14 @@ def normalize_date_format(date_format: str) -> str:
 
     # Handle first character shortcuts (case-insensitive)
     if len(date_format) == 1:
-        if date_format.lower() == 's':
+        if date_format.lower() == "s":
             return "seconds"
-        elif date_format.lower() == 'd':
+        elif date_format.lower() == "d":
             return "day"
         else:
-            raise click.BadParameter(f"Invalid date format '{date_format}'. Use 's'/'d' or 'seconds'/'day'.")
+            raise click.BadParameter(
+                f"Invalid date format '{date_format}'. Use 's'/'d' or 'seconds'/'day'."
+            )
 
     # Handle full words (case-insensitive)
     if date_format.lower() in ("seconds", "second"):
@@ -195,7 +197,9 @@ def normalize_date_format(date_format: str) -> str:
     elif date_format.lower() in ("day", "days"):
         return "day"
     else:
-        raise click.BadParameter(f"Invalid date format '{date_format}'. Use 's'/'d' or 'seconds'/'day'.")
+        raise click.BadParameter(
+            f"Invalid date format '{date_format}'. Use 's'/'d' or 'seconds'/'day'."
+        )
 
 
 @click.group()
@@ -214,7 +218,11 @@ def cli() -> None:
     help="Display max depth: 0=root only, 1=root+children, etc.",
 )
 @click.option(
-    "--tree", "-t", is_flag=True, default=False, help="Show tree-like nested output (human-friendly)."
+    "--tree",
+    "-t",
+    is_flag=True,
+    default=False,
+    help="Show tree-like nested output (human-friendly).",
 )
 @click.option(
     "--follow-symlinks", is_flag=True, default=False, help="Follow symbolic links during traversal."
@@ -343,7 +351,8 @@ def ls(
 
     # Calculate explicit_date_format: user explicitly set date-format parameter if it came from command line
     from click.core import ParameterSource
-    explicit_date_format = ctx.get_parameter_source('date_format') == ParameterSource.COMMANDLINE
+
+    explicit_date_format = ctx.get_parameter_source("date_format") == ParameterSource.COMMANDLINE
 
     if tree:
         out = render_tree(
@@ -416,6 +425,7 @@ def preprocess_click_args(args: list[str]) -> list[str]:
 def main_with_preprocess() -> None:
     """Main entry point with -N format preprocessing."""
     import sys
+
     # Preprocess args before passing to Click
     processed_args = preprocess_click_args(sys.argv[1:])
     cli(processed_args)

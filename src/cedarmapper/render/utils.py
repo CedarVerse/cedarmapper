@@ -127,13 +127,15 @@ def _fmt_count(c: int | None) -> str:
     return "-" if c is None else str(c)
 
 
-def format_data_row(config: DisplayConfig, node: FileInfo | DirInfo, path: str, prefix: str = "") -> str:
+def format_data_row(
+    config: DisplayConfig, node: FileInfo | DirInfo, path: str, prefix: str = ""
+) -> str:
     """Format a single data row based on display configuration."""
     columns = []
 
     # Words column
     if config.should_show_words():
-        word_count = getattr(node, 'word_count', None)
+        word_count = getattr(node, "word_count", None)
         columns.append(f"{_fmt_count(word_count):>7}")
 
     # Size column
