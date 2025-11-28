@@ -43,6 +43,15 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
     short_flag = False
     line_limit = 0  # 0 = unlimited
 
+    # New flags for enhanced features
+    show_node_depth = False
+    skip_node_depth = False
+    show_file_count = False
+    show_dir_count = False
+    show_avg_words = False
+    show_avg_size = False
+    yaml_output = False
+
     it = iter(argv)
     for token in it:
         if token in ("--max-depth", "-d"):
@@ -99,6 +108,20 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
                     return 2, f"Error: --line-limit requires a positive integer (got {line_limit})"
             except StopIteration:
                 return 2, "Error: --line-limit expects a value"
+        elif token == "--node-depth":
+            show_node_depth = True
+        elif token == "--skip-node-depth":
+            skip_node_depth = True
+        elif token == "--file-count":
+            show_file_count = True
+        elif token == "--dir-count":
+            show_dir_count = True
+        elif token == "--avg-words":
+            show_avg_words = True
+        elif token == "--avg-size":
+            show_avg_size = True
+        elif token in ("-Y", "--yaml"):
+            yaml_output = True
         elif token.startswith("-") and token[1:].isdigit():
             # Handle -N format for line limiting (like git log -5)
             line_limit = int(token[1:])
@@ -120,6 +143,18 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
     if show_word_count and skip_word_count:
         return 2, "Error: --show-word-count and --skip-word-count are mutually exclusive"
 
+    # Validate new flag conflicts
+    if show_node_depth and skip_node_depth:
+        return 2, "Error: --node-depth and --skip-node-depth are mutually exclusive"
+
+    # YAML output conflicts with tree-only mode (incompatible display philosophies)
+    if yaml_output and tree_only:
+        return 2, "Error: --yaml and --tree-only are mutually exclusive"
+
+    # YAML output forces disable of most display-specific flags
+    if yaml_output:
+        tree = True  # YAML needs full tree structure
+
     # tree_only implies tree mode for consistency
     if tree_only and not tree:
         tree = True
@@ -136,11 +171,24 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
     if not start.exists():
         return 2, f"Error: Path not found: {start}"
 
+    # Compute conditional flags for performance
+    compute_depth_during_walk = sort_spec and 'i' in sort_spec
+    compute_counts_during_walk = show_file_count or show_dir_count
+    compute_averages_during_walk = show_avg_words or show_avg_size
+
     dirinfo = walk_directory(
-        start, follow_symlinks=follow_symlinks, skip_word_count=skip_word_count
+        start,
+        follow_symlinks=follow_symlinks,
+        skip_word_count=skip_word_count,
+        compute_depth_during_walk=compute_depth_during_walk,
+        compute_counts_during_walk=compute_counts_during_walk,
+        compute_averages_during_walk=compute_averages_during_walk,
     )
 
-    if tree:
+    if yaml_output:
+        from cedarmapper.render.yaml import render_yaml
+        out = render_yaml(dirinfo, max_depth=max_depth, sort_spec=sort_spec)
+    elif tree:
         out = render_tree(
             dirinfo,
             max_depth=max_depth,
@@ -255,7 +303,7 @@ def cli() -> None:
     "sort_spec",
     type=str,
     default=None,
-    help="Sort specification: a series of keys optionally prefixed with '-' for reverse. Keys: w=word count, s=size, d=date, i=depth, n=name, p=path. Examples: 'w', '-s', 'wi', 'i-sd'.",
+    help="Sort specification: a series of keys optionally prefixed with '-' for reverse. Keys: w=word count, s=size, d=date, i=depth, n=name, p=path, f=file count, r=directory count, a=avg words, z=avg size, b=binary flag. Examples: 'w', '-s', 'wi', 'i-sd', 'faz'.",
 )
 @click.option(
     "--skip-header",
@@ -295,6 +343,49 @@ def cli() -> None:
     default=0,
     help="Limit output to N entries (0 = unlimited). Use -N format for git log style.",
 )
+@click.option(
+    "--node-depth",
+    is_flag=True,
+    default=False,
+    help="Show node depth column.",
+)
+@click.option(
+    "--skip-node-depth",
+    is_flag=True,
+    default=False,
+    help="Hide node depth column.",
+)
+@click.option(
+    "--file-count",
+    is_flag=True,
+    default=False,
+    help="Show file count column.",
+)
+@click.option(
+    "--dir-count",
+    is_flag=True,
+    default=False,
+    help="Show directory count column.",
+)
+@click.option(
+    "--avg-words",
+    is_flag=True,
+    default=False,
+    help="Show average words per file column (directories only).",
+)
+@click.option(
+    "--avg-size",
+    is_flag=True,
+    default=False,
+    help="Show average size per file column (directories only).",
+)
+@click.option(
+    "-Y",
+    "--yaml",
+    is_flag=True,
+    default=False,
+    help="Output as YAML with front matter and structured data.",
+)
 @click.pass_context
 def ls(
     ctx,
@@ -313,6 +404,13 @@ def ls(
     show_word_count: bool,
     short: bool,
     line_limit: int,
+    node_depth: bool,
+    skip_node_depth: bool,
+    file_count: bool,
+    dir_count: bool,
+    avg_words: bool,
+    avg_size: bool,
+    yaml: bool,
 ) -> None:
     """List repository contents with analysis for LLM consumption."""
     # Normalize and validate date format
@@ -327,9 +425,21 @@ def ls(
     if show_word_count and skip_word_count:
         raise click.BadParameter("--show-word-count and --skip-word-count are mutually exclusive")
 
+    # Validate new flag conflicts
+    if node_depth and skip_node_depth:
+        raise click.BadParameter("--node-depth and --skip-node-depth are mutually exclusive")
+
+    # YAML output conflicts with tree-only mode (incompatible display philosophies)
+    if yaml and tree_only:
+        raise click.BadParameter("--yaml and --tree-only are mutually exclusive")
+
     # Validate line_limit
     if line_limit < 0:
         raise click.BadParameter("--line-limit must be 0 or a positive integer")
+
+    # YAML output forces disable of most display-specific flags
+    if yaml:
+        tree = True  # YAML needs full tree structure
 
     # numbered indent implies tree mode and sets tree flag
     if numbered_indent:
@@ -345,8 +455,18 @@ def ls(
     if not start.exists():
         raise click.BadParameter(f"Path not found: {start}")
 
+    # Compute conditional flags for performance
+    compute_depth_during_walk = sort_spec and 'i' in sort_spec
+    compute_counts_during_walk = file_count or dir_count
+    compute_averages_during_walk = avg_words or avg_size
+
     dirinfo = walk_directory(
-        start, follow_symlinks=follow_symlinks, skip_word_count=skip_word_count
+        start,
+        follow_symlinks=follow_symlinks,
+        skip_word_count=skip_word_count,
+        compute_depth_during_walk=compute_depth_during_walk,
+        compute_counts_during_walk=compute_counts_during_walk,
+        compute_averages_during_walk=compute_averages_during_walk,
     )
 
     # Calculate explicit_date_format: user explicitly set date-format parameter if it came from command line
@@ -354,7 +474,10 @@ def ls(
 
     explicit_date_format = ctx.get_parameter_source("date_format") == ParameterSource.COMMANDLINE
 
-    if tree:
+    if yaml:
+        from cedarmapper.render.yaml import render_yaml
+        out = render_yaml(dirinfo, max_depth=max_depth, sort_spec=sort_spec)
+    elif tree:
         out = render_tree(
             dirinfo,
             max_depth=max_depth,
