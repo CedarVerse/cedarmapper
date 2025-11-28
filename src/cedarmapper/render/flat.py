@@ -19,7 +19,21 @@ from cedarmapper.render.utils import (
 class _DisplayRow:
     """Container for a displayable row; used for sorting."""
 
-    __slots__ = ("is_dir", "name", "path", "size_bytes", "word_count", "mtime", "depth", "obj")
+    __slots__ = (
+        "is_dir",
+        "name",
+        "path",
+        "size_bytes",
+        "word_count",
+        "mtime",
+        "depth",
+        "file_count",
+        "dir_count",
+        "avg_words_per_file",
+        "avg_size_per_file",
+        "is_binary",
+        "obj"
+    )
 
     def __init__(
         self,
@@ -32,6 +46,11 @@ class _DisplayRow:
         mtime: datetime,
         depth: int,
         obj,
+        file_count: int = 0,
+        dir_count: int = 0,
+        avg_words_per_file: float = 0,
+        avg_size_per_file: float = 0,
+        is_binary: bool = False,
     ):
         self.is_dir = is_dir
         self.name = name
@@ -41,6 +60,13 @@ class _DisplayRow:
         self.mtime = mtime
         self.depth = depth
         self.obj = obj  # original object (FileInfo or DirInfo)
+
+        # Enhanced fields for new sorting capabilities
+        self.file_count = file_count
+        self.dir_count = dir_count
+        self.avg_words_per_file = avg_words_per_file
+        self.avg_size_per_file = avg_size_per_file
+        self.is_binary = is_binary
 
 
 def render_flat(
@@ -57,6 +83,12 @@ def render_flat(
     show_word_count: bool = False,
     explicit_date_format: bool = False,
     line_limit: int = 0,
+    show_node_depth: bool = False,
+    skip_node_depth: bool = False,
+    show_file_count: bool = False,
+    show_dir_count: bool = False,
+    show_avg_words: bool = False,
+    show_avg_size: bool = False,
 ) -> str:
     """
     Render all nodes (dirs and files) that are at display depth <= max_depth.
@@ -80,6 +112,14 @@ def render_flat(
             else f"{parent_path}{node.path.name}/"
         )
         mtime = node.mtime
+
+        # Extract enhanced fields from node
+        file_count = getattr(node, 'file_count', 0)
+        dir_count = getattr(node, 'dir_count', 0)
+        avg_words_per_file = getattr(node, 'avg_words_per_file', 0)
+        avg_size_per_file = getattr(node, 'avg_size_per_file', 0)
+        is_binary = getattr(node, 'is_binary', False)
+
         if isinstance(node, FileInfo):
             rows.append(
                 _DisplayRow(
@@ -91,6 +131,7 @@ def render_flat(
                     mtime=mtime,
                     depth=depth,
                     obj=node,
+                    is_binary=is_binary,
                 )
             )
         else:
@@ -104,6 +145,11 @@ def render_flat(
                     mtime=mtime,
                     depth=depth,
                     obj=node,
+                    file_count=file_count,
+                    dir_count=dir_count,
+                    avg_words_per_file=avg_words_per_file,
+                    avg_size_per_file=avg_size_per_file,
+                    is_binary=False,  # Directories are never binary
                 )
             )
             for child in node.children:
@@ -127,6 +173,13 @@ def render_flat(
         skip_date=skip_date,
         date_format=date_format,
         explicit_date_format=explicit_date_format,
+        show_node_depth=show_node_depth,
+        skip_node_depth=skip_node_depth,
+        show_file_count=show_file_count,
+        show_dir_count=show_dir_count,
+        show_avg_words=show_avg_words,
+        show_avg_size=show_avg_size,
+        separate_prefix_column=False,  # Flat mode doesn't use prefix separation
     )
 
     # Build lines

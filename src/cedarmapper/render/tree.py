@@ -8,6 +8,7 @@ from cedarmapper.core.model import DirInfo, FileInfo
 from cedarmapper.render.sort import make_comparator, parse_sort_spec
 from cedarmapper.render.utils import (
     DisplayConfig,
+    _DisplayRow,
     format_data_row,
     format_header_row,
     format_separator_row,
@@ -30,6 +31,12 @@ def render_tree(
     show_word_count: bool = False,
     explicit_date_format: bool = False,
     line_limit: int = 0,
+    show_node_depth: bool = False,
+    skip_node_depth: bool = False,
+    show_file_count: bool = False,
+    show_dir_count: bool = False,
+    show_avg_words: bool = False,
+    show_avg_size: bool = False,
 ) -> str:
     """
     Render tree structure with word count, bytes, mtime (per date_mode), and path.
@@ -48,6 +55,13 @@ def render_tree(
         skip_date=skip_date,
         date_format=date_format,
         explicit_date_format=explicit_date_format,
+        show_node_depth=show_node_depth,
+        skip_node_depth=skip_node_depth,
+        show_file_count=show_file_count,
+        show_dir_count=show_dir_count,
+        show_avg_words=show_avg_words,
+        show_avg_size=show_avg_size,
+        separate_prefix_column=numbered_indent,  # numbered indent creates separate columns
     )
 
     data_lines: list[str] = []
@@ -80,17 +94,20 @@ def render_tree(
         if depth > max_depth:
             return
 
-        # Build prefix either with numbered indent or with branch characters
+        # Build prefix for tree structure or numbered indent
+        tree_prefix = ""
         if numbered_indent:
+            # For numbered indent, we'll create separate prefix column
             prefix = f"{depth:>3} "
         else:
-            # build tree-like prefix
+            # build tree-like prefix for traditional tree display
             prefix_parts: list[str] = []
             for _i, is_last in enumerate(is_last_stack[:-1]):
                 prefix_parts.append("   " if is_last else f"{VERTICAL}  ")
             if len(is_last_stack) > 0:
                 prefix_parts.append(LAST if is_last_stack[-1] else BRANCH)
-            prefix = "".join(prefix_parts)
+            tree_prefix = "".join(prefix_parts)
+            prefix = tree_prefix
 
         # Use centralized formatting for both FileInfo and DirInfo
         display_name = node.path.name if isinstance(node, FileInfo) else f"{node.path.name}/"
@@ -113,6 +130,11 @@ def render_tree(
                         "word_count",
                         "mtime",
                         "depth",
+                        "file_count",
+                        "dir_count",
+                        "avg_words_per_file",
+                        "avg_size_per_file",
+                        "is_binary",
                         "obj",
                     )
 
@@ -129,6 +151,20 @@ def render_tree(
                         self.word_count = obj.word_count if hasattr(obj, "word_count") else None
                         self.mtime = obj.mtime
                         self.depth = depth_value
+
+                        # Enhanced fields for new sorting capabilities
+                        if self.is_dir:
+                            self.file_count = getattr(obj, 'file_count', 0)
+                            self.dir_count = getattr(obj, 'dir_count', 0)
+                            self.avg_words_per_file = getattr(obj, 'avg_words_per_file', 0)
+                            self.avg_size_per_file = getattr(obj, 'avg_size_per_file', 0)
+                            self.is_binary = False
+                        else:
+                            self.file_count = 0
+                            self.dir_count = 0
+                            self.avg_words_per_file = 0
+                            self.avg_size_per_file = 0
+                            self.is_binary = getattr(obj, 'is_binary', False)
 
                 rows = [
                     _Row(child, depth + 1, parent_display_path + node.path.name + "/")

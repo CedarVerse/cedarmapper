@@ -203,6 +203,12 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
             show_word_count=show_word_count,
             explicit_date_format=explicit_date_format,
             line_limit=line_limit,
+            show_node_depth=show_node_depth,
+            skip_node_depth=skip_node_depth,
+            show_file_count=show_file_count,
+            show_dir_count=show_dir_count,
+            show_avg_words=show_avg_words,
+            show_avg_size=show_avg_size,
         )
     else:
         out = render_flat(
@@ -218,6 +224,12 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
             show_word_count=show_word_count,
             explicit_date_format=explicit_date_format,
             line_limit=line_limit,
+            show_node_depth=show_node_depth,
+            skip_node_depth=skip_node_depth,
+            show_file_count=show_file_count,
+            show_dir_count=show_dir_count,
+            show_avg_words=show_avg_words,
+            show_avg_size=show_avg_size,
         )
 
     return 0, out
@@ -460,6 +472,13 @@ def ls(
     compute_counts_during_walk = file_count or dir_count
     compute_averages_during_walk = avg_words or avg_size
 
+    # Convert Click parameter names to display config names for compatibility
+    show_node_depth = node_depth
+    show_file_count = file_count
+    show_dir_count = dir_count
+    show_avg_words = avg_words
+    show_avg_size = avg_size
+
     dirinfo = walk_directory(
         start,
         follow_symlinks=follow_symlinks,
@@ -492,6 +511,12 @@ def ls(
             show_word_count=show_word_count,
             explicit_date_format=explicit_date_format,
             line_limit=line_limit,
+            show_node_depth=show_node_depth,
+            skip_node_depth=skip_node_depth,
+            show_file_count=show_file_count,
+            show_dir_count=show_dir_count,
+            show_avg_words=show_avg_words,
+            show_avg_size=show_avg_size,
         )
     else:
         out = render_flat(
@@ -507,6 +532,12 @@ def ls(
             show_word_count=show_word_count,
             explicit_date_format=explicit_date_format,
             line_limit=line_limit,
+            show_node_depth=show_node_depth,
+            skip_node_depth=skip_node_depth,
+            show_file_count=show_file_count,
+            show_dir_count=show_dir_count,
+            show_avg_words=show_avg_words,
+            show_avg_size=show_avg_size,
         )
 
     code = 0

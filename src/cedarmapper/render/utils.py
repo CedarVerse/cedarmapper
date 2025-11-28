@@ -228,22 +228,55 @@ def format_data_row(
     """Format a single data row based on display configuration."""
     columns = []
 
-    # Words column
+    # New columns first (as per get_active_columns order)
+    if config.should_show_node_depth():
+        depth = getattr(node, 'depth', 0)
+        columns.append(f"{depth:>5}")
+
+    if config.should_show_file_count():
+        file_count = getattr(node, 'file_count', 0) if isinstance(node, DirInfo) else 0
+        columns.append(f"{file_count:>6}")
+
+    if config.should_show_dir_count():
+        dir_count = getattr(node, 'dir_count', 0) if isinstance(node, DirInfo) else 0
+        columns.append(f"{dir_count:>5}")
+
+    if config.should_show_avg_words():
+        # Show "—" for files, avg for directories
+        if isinstance(node, FileInfo):
+            columns.append("      ".rjust(8))  # "—" for files
+        else:
+            avg = getattr(node, 'avg_words_per_file', 0)
+            columns.append(f"{avg:.1f}".rjust(8) if avg > 0 else "      ".rjust(8))
+
+    if config.should_show_avg_size():
+        # Show "—" for files, avg for directories
+        if isinstance(node, FileInfo):
+            columns.append("         ".rjust(9))  # "—" for files
+        else:
+            avg = getattr(node, 'avg_size_per_file', 0)
+            columns.append(f"{avg:,.0f}".rjust(9) if avg > 0 else "         ".rjust(9))
+
+    if config.separate_prefix_column:
+        columns.append(f"{prefix:>4}")
+
+    # Original columns (Words, Size, Date)
     if config.should_show_words():
         word_count = getattr(node, "word_count", None)
         columns.append(f"{_fmt_count(word_count):>7}")
 
-    # Size column
     if config.should_show_size():
         columns.append(f"{node.size_bytes:>12}")
 
-    # Date column
     if config.should_show_date():
         date_str = _fmt_mtime(node.mtime, config.date_format)
         columns.append(f"{date_str:>19}")
 
     # Combine columns and path
-    if prefix:
+    if config.separate_prefix_column:
+        # Prefix already handled as separate column
+        return " ".join(columns) + f" {path}" if columns else path
+    elif prefix:
         return " ".join(columns) + f" {prefix}{path}" if columns else f"{prefix}{path}"
     else:
         return " ".join(columns) + f" {path}" if columns else path
