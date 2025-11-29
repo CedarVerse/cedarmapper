@@ -108,25 +108,25 @@ def make_comparator(specs: Iterable[SortSpec]) -> Callable[[object, object], int
                 va, vb = (a.path or "").lower(), (b.path or "").lower()
             elif key == "f":
                 # File count (directories only)
-                va = float(getattr(a, 'file_count', 0))
-                vb = float(getattr(b, 'file_count', 0))
+                va = float(getattr(a, "file_count", 0))
+                vb = float(getattr(b, "file_count", 0))
             elif key == "r":
                 # Directory count (directories only)
-                va = float(getattr(a, 'dir_count', 0))
-                vb = float(getattr(b, 'dir_count', 0))
+                va = float(getattr(a, "dir_count", 0))
+                vb = float(getattr(b, "dir_count", 0))
             elif key == "a":
                 # Average words per file (directories only)
-                va = float(getattr(a, 'avg_words_per_file', 0))
-                vb = float(getattr(b, 'avg_words_per_file', 0))
+                va = float(getattr(a, "avg_words_per_file", 0))
+                vb = float(getattr(b, "avg_words_per_file", 0))
             elif key == "z":
                 # Average size per file (directories only)
-                va = float(getattr(a, 'avg_size_per_file', 0))
-                vb = float(getattr(b, 'avg_size_per_file', 0))
+                va = float(getattr(a, "avg_size_per_file", 0))
+                vb = float(getattr(b, "avg_size_per_file", 0))
             elif key == "b":
                 # Binary flag (files only)
                 # False (text) < True (binary), so text files come first
-                va = 0.0 if not getattr(a, 'is_binary', True) else 1.0
-                vb = 0.0 if not getattr(b, 'is_binary', True) else 1.0
+                va = 0.0 if not getattr(a, "is_binary", True) else 1.0
+                vb = 0.0 if not getattr(b, "is_binary", True) else 1.0
             else:
                 # unknown key -> fallback to name
                 va, vb = (a.name or "").lower(), (b.name or "").lower()

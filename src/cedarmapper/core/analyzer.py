@@ -61,8 +61,9 @@ def analyze_file_fast(path: Path, skip_word_count: bool = False) -> tuple[int, i
     """
     # Get file size using stat (faster than Python's stat for large directories)
     try:
-        size_res = subprocess.run(['stat', '-c', '%s', str(path)],
-                                capture_output=True, text=True, check=True)
+        size_res = subprocess.run(
+            ["stat", "-c", "%s", str(path)], capture_output=True, text=True, check=True
+        )
         size = int(size_res.stdout.strip())
     except (subprocess.CalledProcessError, FileNotFoundError):
         # Fallback to Python
@@ -75,15 +76,19 @@ def analyze_file_fast(path: Path, skip_word_count: bool = False) -> tuple[int, i
     # Binary detection using file tool (faster than content scanning)
     is_binary = False
     try:
-        file_output = subprocess.run(['file', '--brief', '--mime-encoding', str(path)],
-                                   capture_output=True, text=True, check=True).stdout.strip()
-        is_binary = 'binary' in file_output.lower() or 'utf-16' in file_output.lower()
+        file_output = subprocess.run(
+            ["file", "--brief", "--mime-encoding", str(path)],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        is_binary = "binary" in file_output.lower() or "utf-16" in file_output.lower()
     except (subprocess.CalledProcessError, FileNotFoundError):
         # Fallback: check for null bytes in first 1024 bytes
         try:
-            with open(path, 'rb') as f:
+            with open(path, "rb") as f:
                 chunk = f.read(1024)
-                is_binary = b'\x00' in chunk
+                is_binary = b"\x00" in chunk
         except (OSError, PermissionError):
             is_binary = True
 
@@ -91,8 +96,9 @@ def analyze_file_fast(path: Path, skip_word_count: bool = False) -> tuple[int, i
     word_count = None
     if not skip_word_count and not is_binary:
         try:
-            wc_result = subprocess.run(['wc', '-w', str(path)],
-                                     capture_output=True, text=True, check=True).stdout.strip()
+            wc_result = subprocess.run(
+                ["wc", "-w", str(path)], capture_output=True, text=True, check=True
+            ).stdout.strip()
             if wc_result:
                 word_count = int(wc_result.split()[0])
         except (subprocess.CalledProcessError, FileNotFoundError, ValueError, IndexError):
@@ -109,23 +115,24 @@ def batch_analyze_directory(directory_path: Path, file_patterns: list[str] = Non
     Returns aggregated statistics for entire directory at once.
     """
     stats = {
-        'total_size': 0,
-        'total_words': 0,
-        'file_count': 0,
-        'binary_count': 0,
-        'text_count': 0,
+        "total_size": 0,
+        "total_words": 0,
+        "file_count": 0,
+        "binary_count": 0,
+        "text_count": 0,
     }
 
     try:
         # Use find for file discovery (faster than pathlib for large directories)
         if file_patterns:
-            find_cmd = ['find', str(directory_path), '-type', 'f'] + \
-                      [f'-name="{pattern}"' for pattern in file_patterns]
+            find_cmd = ["find", str(directory_path), "-type", "f"] + [
+                f'-name="{pattern}"' for pattern in file_patterns
+            ]
         else:
-            find_cmd = ['find', str(directory_path), '-type', 'f']
+            find_cmd = ["find", str(directory_path), "-type", "f"]
 
         find_result = subprocess.run(find_cmd, capture_output=True, text=True, check=True)
-        files = find_result.stdout.strip().split('\n') if find_result.stdout.strip() else []
+        files = find_result.stdout.strip().split("\n") if find_result.stdout.strip() else []
 
         # Batch file analysis
         for file_path in files:
@@ -135,15 +142,15 @@ def batch_analyze_directory(directory_path: Path, file_patterns: list[str] = Non
             path = Path(file_path)
             size, word_count, is_binary = analyze_file_fast(path, skip_word_count=False)
 
-            stats['total_size'] += size
-            stats['file_count'] += 1
+            stats["total_size"] += size
+            stats["file_count"] += 1
 
             if is_binary:
-                stats['binary_count'] += 1
+                stats["binary_count"] += 1
             else:
-                stats['text_count'] += 1
+                stats["text_count"] += 1
                 if word_count is not None:
-                    stats['total_words'] += word_count
+                    stats["total_words"] += word_count
 
     except (subprocess.CalledProcessError, FileNotFoundError):
         # Fallback to traditional Python-based analysis
@@ -181,9 +188,5 @@ def get_file_info(path: Path, skip_word_count: bool = False) -> FileInfo:
         )
 
     return FileInfo(
-        path=path,
-        size_bytes=size,
-        word_count=word_count,
-        mtime=mtime,
-        is_binary=is_binary
+        path=path, size_bytes=size, word_count=word_count, mtime=mtime, is_binary=is_binary
     )

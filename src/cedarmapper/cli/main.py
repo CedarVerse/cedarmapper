@@ -172,7 +172,7 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
         return 2, f"Error: Path not found: {start}"
 
     # Compute conditional flags for performance
-    compute_depth_during_walk = sort_spec and 'i' in sort_spec
+    compute_depth_during_walk = sort_spec and "i" in sort_spec
     compute_counts_during_walk = show_file_count or show_dir_count
     compute_averages_during_walk = show_avg_words or show_avg_size
 
@@ -187,6 +187,7 @@ def run_cli(argv: list[str] | None = None) -> tuple[int, str]:
 
     if yaml_output:
         from cedarmapper.render.yaml import render_yaml
+
         out = render_yaml(dirinfo, max_depth=max_depth, sort_spec=sort_spec)
     elif tree:
         out = render_tree(
@@ -468,7 +469,7 @@ def ls(
         raise click.BadParameter(f"Path not found: {start}")
 
     # Compute conditional flags for performance
-    compute_depth_during_walk = sort_spec and 'i' in sort_spec
+    compute_depth_during_walk = sort_spec and "i" in sort_spec
     compute_counts_during_walk = file_count or dir_count
     compute_averages_during_walk = avg_words or avg_size
 
@@ -495,6 +496,7 @@ def ls(
 
     if yaml:
         from cedarmapper.render.yaml import render_yaml
+
         out = render_yaml(dirinfo, max_depth=max_depth, sort_spec=sort_spec)
     elif tree:
         out = render_tree(
@@ -551,6 +553,325 @@ def ls(
         sys.stdout.flush()
 
     sys.exit(code)
+
+
+@cli.command()
+@click.argument("path", default=".")
+@click.option(
+    "--strategy",
+    type=click.Choice(
+        [
+            "word_count",
+            "file_size",
+            "recent_changes",
+            "function_count",
+            "class_count",
+            "importance",
+        ],
+    ),
+    default="word_count",
+    help="Selection strategy for file extraction",
+)
+@click.option(
+    "--limit",
+    "-n",
+    type=int,
+    default=10,
+    help="Maximum number of files to extract (default: 10)",
+)
+@click.option(
+    "--include",
+    multiple=True,
+    help="File patterns to include (e.g., --include '*.py' --include '*.js')",
+)
+@click.option(
+    "--output-format",
+    type=click.Choice(["yaml", "json", "markdown"]),
+    default="yaml",
+    help="Output format for extracted content",
+)
+@click.option(
+    "--include-binary",
+    is_flag=True,
+    default=False,
+    help="Include binary files in extraction",
+)
+@click.option(
+    "--include-structure",
+    is_flag=True,
+    default=False,
+    help="Include code structure analysis in results",
+)
+@click.option(
+    "--max-content-length",
+    type=int,
+    default=10000,
+    help="Maximum content length per file in characters (default: 10000)",
+)
+@click.pass_context
+def extract(
+    ctx,
+    path: str,
+    strategy: str,
+    limit: int,
+    include: tuple[str, ...],
+    output_format: str,
+    include_binary: bool,
+    include_structure: bool,
+    max_content_length: int,
+) -> None:
+    """Extract content from files based on intelligent selection criteria.
+
+    Examples:
+        \b
+        # Extract files with most words
+        cedarmapper extract . --strategy word_count --limit 20
+
+        # Extract Python files with most functions
+        cedarmapper extract . --strategy function_count --include '*.py' --include-structure
+
+        # Extract JSON output with custom limit
+        cedarmapper extract . --strategy importance --limit 5 --output-format json
+    """
+
+    from cedarmapper.extract.content import ContentExtractor, ExtractionCriteria, SelectionStrategy
+
+    start_path = Path(path)
+    if not start_path.exists():
+        raise click.BadParameter(f"Path not found: {start_path}")
+
+    # Map strategy string to enum
+    strategy_map = {
+        "word_count": SelectionStrategy.WORD_COUNT,
+        "file_size": SelectionStrategy.FILE_SIZE,
+        "recent_changes": SelectionStrategy.RECENT_CHANGES,
+        "function_count": SelectionStrategy.FUNCTION_COUNT,
+        "class_count": SelectionStrategy.CLASS_COUNT,
+        "importance": SelectionStrategy.IMPORTANCE,
+    }
+
+    # Create extraction criteria
+    criteria = ExtractionCriteria(
+        strategy=strategy_map[strategy],
+        limit=limit,
+        file_patterns=list(include) if include else None,
+        include_binary=include_binary,
+        include_structure=include_structure,
+    )
+
+    # Walk directory to get file structure
+    dirinfo = walk_directory(
+        start_path,
+        follow_symlinks=False,
+        skip_word_count=False,  # Need word counts for most strategies
+        compute_depth_during_walk=False,
+        compute_counts_during_walk=False,
+        compute_averages_during_walk=False,
+    )
+
+    # Extract files based on criteria
+    extractor = ContentExtractor()
+    extracted_files = extractor.extract_files(dirinfo, criteria, max_content_length)
+
+    # Generate output
+    if output_format == "yaml":
+        from cedarmapper.render.yaml import render_extracted_yaml
+
+        out = render_extracted_yaml(
+            extracted_files, start_path, strategy, criteria, include_structure=include_structure
+        )
+    elif output_format == "json":
+        from cedarmapper.render.yaml import render_extracted_json
+
+        out = render_extracted_json(
+            extracted_files, start_path, strategy, criteria, include_structure=include_structure
+        )
+    else:  # markdown
+        from cedarmapper.render.yaml import render_extracted_markdown
+
+        out = render_extracted_markdown(
+            extracted_files, start_path, strategy, criteria, include_structure=include_structure
+        )
+
+    # Output the result
+    if out:
+        if not out.endswith("\n"):
+            out += "\n"
+        sys.stdout.write(out)
+        sys.stdout.flush()
+
+
+@cli.command()
+@click.argument("path", default=".")
+@click.option(
+    "--language",
+    type=click.Choice(["python", "javascript", "all"]),
+    default="python",
+    help="Programming language to analyze",
+)
+@click.option(
+    "--output-format",
+    type=click.Choice(["yaml", "json", "summary"]),
+    default="yaml",
+    help="Output format for structure analysis",
+)
+@click.option(
+    "--max-depth",
+    type=int,
+    default=0,
+    help="Maximum directory depth to analyze (0 = unlimited)",
+)
+@click.pass_context
+def analyze(
+    ctx,
+    path: str,
+    language: str,
+    output_format: str,
+    max_depth: int,
+) -> None:
+    """Analyze code structure in repository files.
+
+    Provides insights into function counts, class definitions, and imports
+    across the codebase using extensible language analyzers.
+
+    Examples:
+        \b
+        # Analyze Python code structure
+        cedarmapper analyze . --language python
+
+        # Analyze all supported languages
+        cedarmapper analyze . --language all
+
+        # Get summary statistics
+        cedarmapper analyze . --output-format summary
+    """
+    from datetime import datetime
+
+    from cedarmapper.analysis.structure import get_analyzer
+    from cedarmapper.core.model import DirInfo, FileInfo
+    from cedarmapper.core.walker import walk_directory
+
+    start_path = Path(path)
+    if not start_path.exists():
+        raise click.BadParameter(f"Path not found: {start_path}")
+
+    # Walk directory to get file structure
+    dirinfo = walk_directory(
+        start_path,
+        follow_symlinks=False,
+        skip_word_count=True,  # Don't need word counts for structure analysis
+        compute_depth_during_walk=False,
+        compute_counts_during_walk=False,
+        compute_averages_during_walk=False,
+    )
+
+    # Collect files for analysis
+    files_to_analyze = []
+
+    def collect_files(node, current_depth=0):
+        if isinstance(node, FileInfo):
+            if max_depth == 0 or current_depth <= max_depth:
+                files_to_analyze.append(node)
+        elif isinstance(node, DirInfo):
+            if max_depth == 0 or current_depth < max_depth:
+                for child in node.children:
+                    collect_files(child, current_depth + 1)
+
+    collect_files(dirinfo)
+
+    # Analyze files
+    analysis_results = []
+    for file_info in files_to_analyze:
+        analyzer = get_analyzer(file_info.path)
+        if analyzer:
+            # Filter by language if specified
+            if language != "all" and analyzer.get_language_name() != language:
+                continue
+
+            structure = analyzer.analyze_file(file_info.path)
+            analysis_results.append(
+                {
+                    "file_path": str(file_info.path.relative_to(start_path)),
+                    "language": analyzer.get_language_name(),
+                    "structure": structure,
+                }
+            )
+
+    # Generate output
+    if output_format == "summary":
+        total_functions = sum(r["structure"].function_count for r in analysis_results)
+        total_classes = sum(r["structure"].class_count for r in analysis_results)
+        total_imports = sum(r["structure"].import_count for r in analysis_results)
+
+        language_stats = {}
+        for result in analysis_results:
+            lang = result["language"]
+            if lang not in language_stats:
+                language_stats[lang] = {"functions": 0, "classes": 0, "imports": 0, "files": 0}
+            language_stats[lang]["functions"] += result["structure"].function_count
+            language_stats[lang]["classes"] += result["structure"].class_count
+            language_stats[lang]["imports"] += result["structure"].import_count
+            language_stats[lang]["files"] += 1
+
+        out = f"""Repository Structure Analysis Summary
+======================================
+Total Files Analyzed: {len(analysis_results)}
+Total Functions: {total_functions}
+Total Classes: {total_classes}
+Total Imports: {total_imports}
+
+By Language:
+"""
+        for lang, stats in language_stats.items():
+            out += f"  {lang.title()}:\n"
+            out += f"    Files: {stats['files']}\n"
+            out += f"    Functions: {stats['functions']}\n"
+            out += f"    Classes: {stats['classes']}\n"
+            out += f"    Imports: {stats['imports']}\n\n"
+
+    elif output_format == "json":
+        import json
+
+        output_data = {
+            "path": str(start_path),
+            "timestamp": datetime.now().isoformat(),
+            "total_files_analyzed": len(analysis_results),
+            "language": language,
+            "results": [
+                {
+                    "file_path": r["file_path"],
+                    "language": r["language"],
+                    "function_count": r["structure"].function_count,
+                    "class_count": r["structure"].class_count,
+                    "import_count": r["structure"].import_count,
+                    "function_names": r["structure"].function_names,
+                    "class_names": r["structure"].class_names,
+                    "import_names": r["structure"].import_names,
+                    "complexity_score": r["structure"].complexity_score,
+                }
+                for r in analysis_results
+            ],
+        }
+        out = json.dumps(output_data, indent=2)
+
+    else:  # yaml
+        import yaml
+
+        output_data = {
+            "path": str(start_path),
+            "timestamp": datetime.now().isoformat(),
+            "total_files_analyzed": len(analysis_results),
+            "language": language,
+            "results": analysis_results,
+        }
+        out = yaml.dump(output_data, default_flow_style=False)
+
+    # Output the result
+    if out:
+        if not out.endswith("\n"):
+            out += "\n"
+        sys.stdout.write(out)
+        sys.stdout.flush()
 
 
 # Keep a small compatibility alias for direct calls (tests should use run_cli)

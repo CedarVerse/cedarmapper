@@ -32,7 +32,7 @@ class _DisplayRow:
         "avg_words_per_file",
         "avg_size_per_file",
         "is_binary",
-        "obj"
+        "obj",
     )
 
     def __init__(
@@ -114,11 +114,11 @@ def render_flat(
         mtime = node.mtime
 
         # Extract enhanced fields from node
-        file_count = getattr(node, 'file_count', 0)
-        dir_count = getattr(node, 'dir_count', 0)
-        avg_words_per_file = getattr(node, 'avg_words_per_file', 0)
-        avg_size_per_file = getattr(node, 'avg_size_per_file', 0)
-        is_binary = getattr(node, 'is_binary', False)
+        file_count = getattr(node, "file_count", 0)
+        dir_count = getattr(node, "dir_count", 0)
+        avg_words_per_file = getattr(node, "avg_words_per_file", 0)
+        avg_size_per_file = getattr(node, "avg_size_per_file", 0)
+        is_binary = getattr(node, "is_binary", False)
 
         if isinstance(node, FileInfo):
             rows.append(

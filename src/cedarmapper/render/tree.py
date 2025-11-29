@@ -8,7 +8,6 @@ from cedarmapper.core.model import DirInfo, FileInfo
 from cedarmapper.render.sort import make_comparator, parse_sort_spec
 from cedarmapper.render.utils import (
     DisplayConfig,
-    _DisplayRow,
     format_data_row,
     format_header_row,
     format_separator_row,
@@ -154,17 +153,17 @@ def render_tree(
 
                         # Enhanced fields for new sorting capabilities
                         if self.is_dir:
-                            self.file_count = getattr(obj, 'file_count', 0)
-                            self.dir_count = getattr(obj, 'dir_count', 0)
-                            self.avg_words_per_file = getattr(obj, 'avg_words_per_file', 0)
-                            self.avg_size_per_file = getattr(obj, 'avg_size_per_file', 0)
+                            self.file_count = getattr(obj, "file_count", 0)
+                            self.dir_count = getattr(obj, "dir_count", 0)
+                            self.avg_words_per_file = getattr(obj, "avg_words_per_file", 0)
+                            self.avg_size_per_file = getattr(obj, "avg_size_per_file", 0)
                             self.is_binary = False
                         else:
                             self.file_count = 0
                             self.dir_count = 0
                             self.avg_words_per_file = 0
                             self.avg_size_per_file = 0
-                            self.is_binary = getattr(obj, 'is_binary', False)
+                            self.is_binary = getattr(obj, "is_binary", False)
 
                 rows = [
                     _Row(child, depth + 1, parent_display_path + node.path.name + "/")

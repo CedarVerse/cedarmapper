@@ -8,6 +8,7 @@ from typing import NamedTuple
 
 from cedarmapper.core.model import DirInfo, FileInfo
 
+
 # Helper class for display row formatting
 class _DisplayRow:
     """Helper class for formatting display rows with all necessary data."""
@@ -130,21 +131,24 @@ class DisplayConfig:
 
         # New columns
         if self.should_show_node_depth():
-            specs.append(ColumnSpec("Depth", 5, lambda d: str(getattr(d, 'depth', 0)).rjust(5)))
+            specs.append(ColumnSpec("Depth", 5, lambda d: str(getattr(d, "depth", 0)).rjust(5)))
 
         if self.should_show_file_count():
-            specs.append(ColumnSpec("Files", 6, lambda d: str(getattr(d, 'file_count', 0)).rjust(6)))
+            specs.append(
+                ColumnSpec("Files", 6, lambda d: str(getattr(d, "file_count", 0)).rjust(6))
+            )
 
         if self.should_show_dir_count():
-            specs.append(ColumnSpec("Dirs", 5, lambda d: str(getattr(d, 'dir_count', 0)).rjust(5)))
+            specs.append(ColumnSpec("Dirs", 5, lambda d: str(getattr(d, "dir_count", 0)).rjust(5)))
 
         if self.should_show_avg_words():
             # Show "—" for files, avg for directories
             def format_avg_words(d):
                 if isinstance(d.node, FileInfo):
                     return "—".rjust(8)
-                avg = getattr(d, 'avg_words_per_file', 0)
+                avg = getattr(d, "avg_words_per_file", 0)
                 return f"{avg:.1f}".rjust(8) if avg > 0 else "—".rjust(8)
+
             specs.append(ColumnSpec("Avg-W", 8, format_avg_words))
 
         if self.should_show_avg_size():
@@ -152,12 +156,13 @@ class DisplayConfig:
             def format_avg_size(d):
                 if isinstance(d.node, FileInfo):
                     return "—".rjust(9)
-                avg = getattr(d, 'avg_size_per_file', 0)
+                avg = getattr(d, "avg_size_per_file", 0)
                 return f"{avg:,.0f}".rjust(9) if avg > 0 else "—".rjust(9)
+
             specs.append(ColumnSpec("Avg-S", 9, format_avg_size))
 
         if self.separate_prefix_column:
-            specs.append(ColumnSpec("", 4, lambda d: getattr(d, 'prefix', "")))
+            specs.append(ColumnSpec("", 4, lambda d: getattr(d, "prefix", "")))
 
         if self.should_show_date():
             specs.append(ColumnSpec("Modified", 19, lambda dt: _fmt_mtime(dt, self.date_format)))
@@ -230,15 +235,15 @@ def format_data_row(
 
     # New columns first (as per get_active_columns order)
     if config.should_show_node_depth():
-        depth = getattr(node, 'depth', 0)
+        depth = getattr(node, "depth", 0)
         columns.append(f"{depth:>5}")
 
     if config.should_show_file_count():
-        file_count = getattr(node, 'file_count', 0) if isinstance(node, DirInfo) else 0
+        file_count = getattr(node, "file_count", 0) if isinstance(node, DirInfo) else 0
         columns.append(f"{file_count:>6}")
 
     if config.should_show_dir_count():
-        dir_count = getattr(node, 'dir_count', 0) if isinstance(node, DirInfo) else 0
+        dir_count = getattr(node, "dir_count", 0) if isinstance(node, DirInfo) else 0
         columns.append(f"{dir_count:>5}")
 
     if config.should_show_avg_words():
@@ -246,7 +251,7 @@ def format_data_row(
         if isinstance(node, FileInfo):
             columns.append("      ".rjust(8))  # "—" for files
         else:
-            avg = getattr(node, 'avg_words_per_file', 0)
+            avg = getattr(node, "avg_words_per_file", 0)
             columns.append(f"{avg:.1f}".rjust(8) if avg > 0 else "      ".rjust(8))
 
     if config.should_show_avg_size():
@@ -254,7 +259,7 @@ def format_data_row(
         if isinstance(node, FileInfo):
             columns.append("         ".rjust(9))  # "—" for files
         else:
-            avg = getattr(node, 'avg_size_per_file', 0)
+            avg = getattr(node, "avg_size_per_file", 0)
             columns.append(f"{avg:,.0f}".rjust(9) if avg > 0 else "         ".rjust(9))
 
     if config.separate_prefix_column:
