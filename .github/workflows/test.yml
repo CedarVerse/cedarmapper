@@ -22,7 +22,7 @@ env:
 jobs:
   ci:
     name: CI (Makefile-driven)
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     strategy:
       fail-fast: true
       matrix:
